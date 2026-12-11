@@ -139,6 +139,7 @@ await step('page button prepares a request, which opens in the side panel with a
   await compare('home');
   await page.click('#results button:has-text("Prepare request for Corner Basket Grocer")');
   await page.waitForSelector('#drawer:not([hidden]) .req');
+  assert.match(await page.textContent('#drawer .req .safety'), /Before you pay: check this seller is genuine/);
   assert.equal(await reqCount(), 1);
   const href = await page.getAttribute('#drawer-body .req a.send', 'href');
   assert.match(href, /^https:\/\/wa\.me\/\?text=/); assert.match(decodeURIComponent(href), /2 kg Salmon fillet @ \$29\.00 = \$58\.00/);
@@ -231,6 +232,9 @@ await step('Sell here creates a real stall with one button, and it joins the mar
   await page.fill('#sf-prices', 'Eggs 4.20 per dozen\nWhole milk 1.80 per litre\nCheddar 9.50 per kg');
   assert.match(await page.textContent('#sf-preview'), /3 items understood/);
   await page.click('#sf-go');
+  assert.equal(await page.locator('#sf-loc:invalid').count(), 1, 'the stall or farm address is required');
+  await page.fill('#sf-loc', '12 Market Road, Ikeja, Lagos, Nigeria');
+  await page.click('#sf-go');
   assert.match(await page.textContent('#sf-err'), /WhatsApp number or an email/);
   await page.fill('#sf-wa', '+15550100');
   await page.click('#sf-go');
@@ -260,7 +264,7 @@ await step('Sell here creates a real stall with one button, and it joins the mar
   await page.click('#drawer-close');
 });
 await step('a wholesaler cannot be created without a bulk minimum', async () => {
-  await openRail('sell'); await page.fill('#sf-name', 'Bulk Co'); await page.selectOption('#sf-kind', 'wholesaler'); await page.fill('#sf-prices', 'Rice 30 per bag'); await page.fill('#sf-wa', '+15550100');
+  await openRail('sell'); await page.fill('#sf-name', 'Bulk Co'); await page.fill('#sf-loc', '5 Dock Lane, Apapa, Lagos, Nigeria'); await page.selectOption('#sf-kind', 'wholesaler'); await page.fill('#sf-prices', 'Rice 30 per bag'); await page.fill('#sf-wa', '+15550100');
   await page.click('#sf-go'); assert.match(await page.textContent('#sf-err'), /bulk only/); await page.click('#drawer-close');
 });
 await step('rice is found: a bulk buyer gets a per-item price check, a household is steered by the bulk minimum', async () => {

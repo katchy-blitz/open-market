@@ -120,6 +120,7 @@ async function updateStall(entry, data, input) {
   const spec = data.spec; const d = input.details || {};
   if ('description' in d) { spec.description = line(d.description, 200) || spec.name; spec.offers = line(d.description, 120) || spec.offers; }
   spec.profile = { location: line(d.location ?? spec.profile.location), hours: line(d.hours ?? spec.profile.hours), delivery: line(d.delivery ?? spec.profile.delivery), payment: line(d.payment ?? spec.profile.payment) };
+  if (!spec.profile.location && !('location' in d && String(d.location).trim())) { /* older stalls made before the address was required may stay as they are */ } else if (spec.profile.location.length < 8) return { code: 400, body: { ok: false, reason: 'Keep your stall or farm address (street, city and country) so buyers know where you are.' } };
   const whatsapp = line(d.whatsapp ?? spec.contact.whatsapp, 30); const email = line(d.email ?? spec.contact.email, 80);
   if (!whatsapp && !email) return { code: 400, body: { ok: false, reason: 'Keep a WhatsApp number or an email so buyers can reach you.' } };
   spec.contact = { whatsapp, email };
@@ -166,6 +167,8 @@ async function createStall(input) {
   const whatsapp = line(input.whatsapp, 30); const email = line(input.email, 80);
   if (!whatsapp && !email) return { code: 400, body: { ok: false, field: 'whatsapp', reason: 'Add a WhatsApp number or an email so buyers can reach you.' } };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { code: 400, body: { ok: false, field: 'email', reason: 'That email address does not look right.' } };
+  const address = line(input.location, 160);
+  if (address.length < 8) return { code: 400, body: { ok: false, field: 'location', reason: 'Enter your stall or farm address (street, city and country) so buyers know where you are.' } };
   const minOrder = Math.max(0, Number(input.min_order) || 0);
   if (kind === 'wholesaler' && minOrder < 2) return { code: 400, body: { ok: false, field: 'min_order', reason: 'Wholesalers sell in bulk only. Enter the smallest order you accept, at least 2 units.' } };
   for (const it of items) if (minOrder) it.min_order = minOrder;
@@ -175,7 +178,7 @@ async function createStall(input) {
   const port = Math.max(FIRST_LIVE_PORT - 1, ...reg.map((r) => r.port || 0)) + 1;
   const cur = ['USD', 'EUR', 'GBP', 'NGN', 'KES', 'GHS', 'ZAR', 'INR', 'CAD', 'AUD'].includes(input.currency) ? input.currency : 'USD';
   const spec = { slug, name, base: sellerUrl(slug, deploy, port), role: kind, sample: false, currency: cur, offers: line(input.description, 120) || 'goods', description: line(input.description, 200) || name, color: '#1c6b3c',
-    profile: { location: line(input.location), hours: line(input.hours), delivery: line(input.delivery), payment: line(input.payment) }, contact: { whatsapp, email } };
+    profile: { location: address, hours: line(input.hours), delivery: line(input.delivery), payment: line(input.payment) }, contact: { whatsapp, email } };
   const dir = join(LIVE, slug);
   await mkdir(dir, { recursive: true });
   const now = Date.now(); const stamp = new Date(now).toISOString();

@@ -35,7 +35,7 @@ const dir1 = await mkdtemp(join(tmpdir(), 'om-a-')), dir2 = await mkdtemp(join(t
 let s = await start(dir1); let key;
 await step('storage reports on', async () => assert.equal(s.health.stall_storage, 'on'));
 await step('a new stall is saved to the pretend GitHub', async () => {
-  const r = await (await fetch('http://127.0.0.1:' + PORT + '/api/stalls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Persist Farm', kind: 'farm', prices: 'Tomatoes 2.40 per kg\nEggs 4 per dozen', whatsapp: '+2348000000000' }) })).json();
+  const r = await (await fetch('http://127.0.0.1:' + PORT + '/api/stalls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Persist Farm', kind: 'farm', prices: 'Tomatoes 2.40 per kg\nEggs 4 per dozen', whatsapp: '+2348000000000', location: '12 Market Road, Ikeja, Lagos, Nigeria' }) })).json();
   assert.equal(r.ok, true, JSON.stringify(r)); key = r.owner_key;
   assert.ok(await wait(() => puts >= 1), 'saved within 15 seconds');
 });

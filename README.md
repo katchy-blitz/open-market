@@ -47,6 +47,7 @@ Hosts like Render's free plan forget their files on restart. Set `OPEN_MARKET_ST
 
 - **Sell here** creates a real stall with one button, from a name, a seller type, and a pasted price list. Wholesalers must set a bulk minimum.
 - **Manage** (in Sell here, under My stalls) lets the owner change prices, add or remove items, update stock, and **delete the stall** (after typing its name). Ownership is a secret key kept in the browser that created the stall; the server stores only its hash.
+- A stall address (street, city and country) is required, and buyers see it. Before a buyer sends an order, the page and the assistant remind them to check the seller is genuine and prefer paying on delivery. Open Market does not handle payments.
 - A stall page shows visitors the price list only. It never shows owner controls.
 
 ## How it fits the challenge

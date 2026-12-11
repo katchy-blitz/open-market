@@ -26,7 +26,7 @@ function summariseCompare(res) {
   if (res.grand_total_text && res.orders.length > 1) out.push('All together: ' + res.grand_total_text);
   for (const it of res.by_item || []) if (!(it.options || []).length) out.push('Nobody in the market lists ' + it.want + ' for you right now' + ((it.not_offered || [])[0] ? ' (' + it.not_offered[0].seller + ': ' + it.not_offered[0].reason + ')' : '') + '.');
   if (!out.length) return 'I found nothing for that list. Try other item names.';
-  return out.join('\n') + '\nOpen "Your requests" on the page to turn a basket into an order request.';
+  return out.join('\n') + '\nBefore you pay any seller, check they are genuine: look at their address, ask for photos or a call, and prefer paying on delivery.\nOpen "Your requests" on the page to turn a basket into an order request.';
 }
 
 function summarisePrices(raw) {

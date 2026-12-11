@@ -8,6 +8,7 @@ import { cleanText } from './freshness.js';
 import { loadPrefs, savePrefs, ensureRates, loadRates, CURRENCIES, CHANNELS } from './prefs.js';
 
 const DAY = 864e5;
+export const SAFETY = 'Before you pay: check this seller is genuine. Look at their address, ask for photos or a call, and prefer paying on delivery or a small deposit. Open Market does not handle payments and cannot recover money you send.';
 const BASE = Date.parse('2026-12-12T09:00:00Z'); // the sample sellers' "today"
 const ROLE_LABEL = { farm: 'Farm', fishery: 'Fishery', input_supplier: 'Farm supplies', wholesaler: 'Wholesaler', retailer: 'Retailer', other: 'Seller' };
 const $ = (s) => document.querySelector(s);
@@ -62,7 +63,7 @@ export class MarketPage {
       return { ok: false, reason: 'The price list changed while you were deciding. Compare again to see the new total.' };
     }
     if (this.ui.request) this.ui.request(check);
-    return { ok: true, status: 'request_prepared', seller: check.seller, sample: check.sample, total_text: check.total_text, channel: check.channel, flags: check.flags, note: 'The request is on the page under "Your requests". The visitor presses its send button to send it. The seller confirms by replying. Nothing is paid or placed yet.' };
+    return { ok: true, status: 'request_prepared', seller: check.seller, sample: check.sample, total_text: check.total_text, channel: check.channel, flags: check.flags, safety: SAFETY, note: 'Tell the buyer to check the seller is genuine before paying anything (address, photos or a call, pay on delivery or a small deposit). The request is on the page under "Your requests". The visitor presses its send button to send it. The seller confirms by replying. Nothing is paid or placed yet.' };
   }
 
   advanceDays(n) { this.clock.offset += n * DAY; }
@@ -256,6 +257,7 @@ export class App {
       inn.append(btn); card.append(aw, inn); box.append(card);
     }
     if (r.orders.length > 1) box.append(el('p', 'grand', 'All together: ' + r.grand_total_text));
+    if (r.orders.length) box.append(el('p', 'safety', SAFETY));
     if (r.skipped.length) {
       const d = el('details', 'why'); d.append(el('summary', '', 'Why not the others'));
       const ul = el('ul', 'plain small'); for (const s of r.skipped) ul.append(el('li', '', s.seller + ' for ' + s.want + ': ' + s.reason));
@@ -294,6 +296,7 @@ export class App {
     const h = el('h3', '', r.seller); if (r.sample) h.append(' ', el('span', 'sample-tag', 'Sample'));
     inn.append(h, el('p', '', 'Total ' + r.total_text + '. The seller confirms by replying.'));
     for (const f of r.flags) inn.append(el('p', 'flag', f));
+    inn.append(el('p', 'safety', SAFETY));
     const btns = el('div', 'btns');
     const a = el('a', 'send', 'Send by ' + (r.channel === 'WhatsApp' ? 'WhatsApp' : r.channel.toLowerCase())); a.href = r.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
     const c = el('button', 'quiet', 'Copy message');
@@ -478,7 +481,7 @@ export class App {
       + '<label>What kind of seller are you? <select id="sf-kind">' + Object.entries(ROLES).filter(([k]) => k !== 'other').map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select></label>'
       + '<p class="hint" id="sf-who"></p>'
       + '<label>What you sell, in a few words <input id="sf-desc" maxlength="120" placeholder="Eggs, milk and cheese from our own animals"></label>'
-      + '<label>Where you are <input id="sf-loc" placeholder="City, region or country"></label>'
+      + '<label>Stall or farm address <input id="sf-loc" required minlength="8" autocomplete="street-address" placeholder="12 Market Road, Ikeja, Lagos, Nigeria"></label><p class="hint">Required. Buyers see it on your stall, and use it to check you are real before they pay.</p>'
       + '<label>Opening hours <input id="sf-hours" placeholder="Mon to Sat, 7am to 5pm"></label>'
       + '<label>Delivery or pickup <input id="sf-del" placeholder="Pickup at the farm. Delivery within 30 km."></label>'
       + '<label>How you are paid <input id="sf-pay" placeholder="Cash or bank transfer on delivery"></label>'
@@ -514,6 +517,7 @@ export class App {
       const v = (id) => $('#' + id).value.replace(/[\r\n]+/g, ' ').trim();
       const body = { name: v('sf-name'), kind: v('sf-kind'), description: v('sf-desc'), location: v('sf-loc'), hours: v('sf-hours'), delivery: v('sf-del'), payment: v('sf-pay'), currency: v('sf-cur'), whatsapp: v('sf-wa'), email: v('sf-mail'), min_order: v('sf-min'), prices: $('#sf-prices').value };
       if (!body.name) return fail('Enter your business name.');
+      if (body.location.length < 8) return fail('Enter your stall or farm address (street, city and country) so buyers know where you are.');
       if (!parsePriceList(body.prices).length) return fail('Add at least one price, one per line, like: Tomatoes 2.40 per kg');
       if (!body.whatsapp && !body.email) return fail('Add a WhatsApp number or an email so buyers can reach you. Orders are sent there.');
       if (body.kind === 'wholesaler' && !(Number(body.min_order) >= 2)) return fail('Wholesalers sell in bulk only. Enter the smallest order you accept, at least 2 units.');
