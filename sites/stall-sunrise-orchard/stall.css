@@ -1,0 +1,30 @@
+/* Seller page layout, on top of theme.css and the official assistant.css. */
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; padding: 1.2em 0 .4em; }
+.tabs { display: flex; gap: .4em; flex-wrap: wrap; margin: .6em 0 1em; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.panel { background: var(--card); border: 2px solid var(--ink); border-radius: var(--radius); padding: 1em; margin-bottom: 1.5em; }
+.fresh { display: inline-block; font-weight: 700; border-radius: 6px; padding: .15em .6em; background: var(--paper); }
+.fresh.ok { background: var(--good-bg); color: var(--primary); }
+.fresh.warn { background: var(--warn-bg); color: var(--warn); }
+table.items { width: 100%; border-collapse: collapse; }
+table.items th { text-align: left; font-size: .9rem; color: var(--muted); border-bottom: 2px solid var(--ink); padding: .4em .5em; }
+table.items td { padding: .6em .5em; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.price { font-weight: 800; white-space: nowrap; }
+.row { display: flex; gap: .6em; flex-wrap: wrap; margin-top: 1em; }
+.urow { display: grid; grid-template-columns: 1fr 5.5em 7em 6em; gap: .5em; align-items: center; padding: .4em 0; border-bottom: 1px solid var(--line); }
+.urow input[type=checkbox] { width: 1.4em; min-height: 1.4em; }
+.urow.head { font-weight: 800; font-size: .9rem; color: var(--muted); }
+.warnline { color: var(--warn); font-weight: 700; }
+.plain { list-style: none; padding: 0; margin: 0 0 .6em; }
+.small { font-size: .92rem; }
+.assistant { margin: 1.5em 0; }
+.assistant-note { color: var(--muted); font-size: .92rem; }
+@media (max-width: 640px) {
+  table.items thead { display: none; }
+  table.items tr { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--line); padding: .4em 0; }
+  table.items td { border: 0; padding: .1em .3em; }
+  .urow { grid-template-columns: 1fr 1fr; }
+}
+/* The official assistant's colors, matched to the market palette. */
+#agent-app { --ns-font: var(--font); --ns-fg: var(--ink); --ns-border: var(--line); --ns-muted: var(--muted); --ns-msgbg: #eef2ef; --ns-bg: #fff; --ns-panelbg: #fff; --ns-primary: var(--primary); --ns-accent: var(--primary); }
+.btnlink { display: inline-block; background: var(--primary, #1c6b3c); color: #fff; padding: .55em 1em; border-radius: 10px; font-weight: 700; text-decoration: none; }

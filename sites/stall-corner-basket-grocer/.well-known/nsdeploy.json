@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "corner_basket_grocer_stall",
+      "front_man": "corner_basket_grocer_front_desk",
+      "aliases": [
+        "corner_basket_grocer_stall",
+        "corner_basket_grocer_front_desk"
+      ],
+      "url": "corner_basket_grocer_stall"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

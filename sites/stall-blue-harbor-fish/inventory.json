@@ -1,0 +1,77 @@
+{
+  "version": 2,
+  "stall_id": "blue-harbor-fish",
+  "currency": "USD",
+  "sample": true,
+  "last_checkin_at": "2026-12-12T07:00:00.000Z",
+  "freshness": {
+    "stock_hours": 12,
+    "price_days": 2
+  },
+  "seller": {
+    "name": "Blue Harbor Fish",
+    "role": "fishery",
+    "role_label": "Fishery",
+    "description": "Sample fishery: today's catch, filleted to order.",
+    "profile": {
+      "category": "Day-boat fish",
+      "location": "Harbor Street dock",
+      "hours": "Landing at 5am, selling until sold out",
+      "delivery": "Pickup at the dock, ice provided",
+      "payment": "Cash or card at the dock"
+    },
+    "contact": {},
+    "suppliers": []
+  },
+  "items": [
+    {
+      "id": "salmon",
+      "name": "Salmon fillet",
+      "aliases": [
+        "salmon"
+      ],
+      "category": "produce",
+      "price": 22,
+      "unit": "kg",
+      "min_order": 0.5,
+      "harvested_at": "2026-12-12T04:00:00.000Z",
+      "in_stock": true,
+      "qty": 18,
+      "stock_checked_at": "2026-12-12T07:00:00.000Z",
+      "price_checked_at": "2026-12-12T07:00:00.000Z"
+    },
+    {
+      "id": "prawns",
+      "name": "Prawns",
+      "aliases": [
+        "prawn",
+        "shrimp"
+      ],
+      "category": "produce",
+      "price": 28,
+      "unit": "kg",
+      "harvested_at": "2026-12-12T04:00:00.000Z",
+      "in_stock": false,
+      "qty": 0,
+      "stock_checked_at": "2026-12-12T07:00:00.000Z",
+      "price_checked_at": "2026-12-12T07:00:00.000Z"
+    },
+    {
+      "id": "cod",
+      "name": "Cod fillet",
+      "aliases": [
+        "cod"
+      ],
+      "category": "produce",
+      "price": 16,
+      "unit": "kg",
+      "min_order": 0.5,
+      "harvested_at": "2026-12-12T04:00:00.000Z",
+      "in_stock": true,
+      "qty": 25,
+      "stock_checked_at": "2026-12-12T07:00:00.000Z",
+      "price_checked_at": "2026-12-12T07:00:00.000Z"
+    }
+  ],
+  "demo_now": "2026-12-12T09:00:00Z"
+}

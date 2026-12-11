@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "green_valley_farm_stall"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

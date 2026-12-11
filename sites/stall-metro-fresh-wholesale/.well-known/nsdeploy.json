@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "metro_fresh_wholesale_stall",
+      "front_man": "metro_fresh_wholesale_front_desk",
+      "aliases": [
+        "metro_fresh_wholesale_stall",
+        "metro_fresh_wholesale_front_desk"
+      ],
+      "url": "metro_fresh_wholesale_stall"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

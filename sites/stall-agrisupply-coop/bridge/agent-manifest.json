@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "agrisupply_coop_stall"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

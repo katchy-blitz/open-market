@@ -1,0 +1,101 @@
+{
+  "version": 2,
+  "stall_id": "coastline-seafood-wholesale",
+  "currency": "USD",
+  "sample": true,
+  "last_checkin_at": "2026-12-12T06:00:00.000Z",
+  "freshness": {
+    "stock_hours": 12,
+    "price_days": 3
+  },
+  "seller": {
+    "name": "Coastline Seafood Wholesale",
+    "role": "wholesaler",
+    "role_label": "Wholesaler",
+    "description": "Sample seafood wholesaler: sells fish by the box to shops and kitchens. Buys from day-boat fisheries.",
+    "profile": {
+      "category": "Seafood wholesale",
+      "location": "Fish market hall, unit 6",
+      "hours": "Trading 4am to 10am, Tuesday to Saturday",
+      "delivery": "Chilled routes to shops, same morning",
+      "payment": "Account or transfer"
+    },
+    "contact": {},
+    "suppliers": [
+      {
+        "name": "Blue Harbor Fish",
+        "page": "http://localhost:8083/"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "salmon-box",
+      "name": "Salmon fillet, 5 kg box",
+      "aliases": [
+        "salmon"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 5,
+        "unit": "kg"
+      },
+      "price": 95,
+      "unit": "box",
+      "min_order": 2,
+      "tiers": [
+        {
+          "min_qty": 10,
+          "price": 88
+        }
+      ],
+      "harvested_at": "2026-12-11T19:00:00.000Z",
+      "in_stock": true,
+      "qty": 60,
+      "stock_checked_at": "2026-12-12T06:00:00.000Z",
+      "price_checked_at": "2026-12-12T06:00:00.000Z"
+    },
+    {
+      "id": "cod-box",
+      "name": "Cod fillet, 5 kg box",
+      "aliases": [
+        "cod"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 5,
+        "unit": "kg"
+      },
+      "price": 70,
+      "unit": "box",
+      "min_order": 2,
+      "harvested_at": "2026-12-11T19:00:00.000Z",
+      "in_stock": true,
+      "qty": 40,
+      "stock_checked_at": "2026-12-12T06:00:00.000Z",
+      "price_checked_at": "2026-12-12T06:00:00.000Z"
+    },
+    {
+      "id": "prawn-box",
+      "name": "Prawns, 2 kg box",
+      "aliases": [
+        "prawns",
+        "prawn",
+        "shrimp"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 2,
+        "unit": "kg"
+      },
+      "price": 48,
+      "unit": "box",
+      "min_order": 2,
+      "in_stock": false,
+      "qty": 0,
+      "stock_checked_at": "2026-12-12T06:00:00.000Z",
+      "price_checked_at": "2026-12-12T06:00:00.000Z"
+    }
+  ],
+  "demo_now": "2026-12-12T09:00:00Z"
+}

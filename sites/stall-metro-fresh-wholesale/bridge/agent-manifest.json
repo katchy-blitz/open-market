@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "metro_fresh_wholesale_stall"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

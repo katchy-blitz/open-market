@@ -1,0 +1,131 @@
+{
+  "version": 2,
+  "stall_id": "village-green-market",
+  "currency": "USD",
+  "sample": true,
+  "last_checkin_at": "2026-12-12T05:00:00.000Z",
+  "freshness": {
+    "stock_hours": 24,
+    "price_days": 7
+  },
+  "seller": {
+    "name": "Village Green Market",
+    "role": "retailer",
+    "role_label": "Retailer",
+    "description": "Sample village shop: fruit, vegetables and eggs for households. Restocks from a wholesaler.",
+    "profile": {
+      "category": "Village greengrocer",
+      "location": "Church Lane, by the green",
+      "hours": "7am to 7pm, Monday to Saturday",
+      "delivery": "Free delivery within 3 km over $20",
+      "payment": "Card or cash"
+    },
+    "contact": {},
+    "suppliers": [
+      {
+        "name": "Metro Fresh Wholesale",
+        "page": "http://localhost:8085/"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "rice",
+      "name": "Rice, 5 kg bag",
+      "aliases": [
+        "rice",
+        "bag of rice"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 5,
+        "unit": "kg"
+      },
+      "price": 6.9,
+      "unit": "bag",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 80,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    },
+    {
+      "id": "tomatoes",
+      "name": "Tomatoes",
+      "aliases": [
+        "tomato"
+      ],
+      "category": "produce",
+      "price": 3.9,
+      "unit": "kg",
+      "min_order": 0.5,
+      "harvested_at": "2026-12-11T03:00:00.000Z",
+      "in_stock": true,
+      "qty": 45,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    },
+    {
+      "id": "eggs",
+      "name": "Eggs",
+      "aliases": [
+        "egg"
+      ],
+      "category": "produce",
+      "price": 5.1,
+      "unit": "dozen",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 60,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    },
+    {
+      "id": "potatoes",
+      "name": "Potatoes",
+      "aliases": [
+        "potato"
+      ],
+      "category": "produce",
+      "price": 1.7,
+      "unit": "kg",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 90,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    },
+    {
+      "id": "onions",
+      "name": "Brown onions",
+      "aliases": [
+        "onions",
+        "onion"
+      ],
+      "category": "produce",
+      "price": 1.6,
+      "unit": "kg",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 70,
+      "stock_checked_at": "2026-12-10T17:00:00.000Z",
+      "price_checked_at": "2026-12-10T17:00:00.000Z"
+    },
+    {
+      "id": "strawberries",
+      "name": "Strawberries",
+      "aliases": [
+        "strawberry"
+      ],
+      "category": "produce",
+      "price": 4.2,
+      "unit": "punnet",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 30,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    }
+  ],
+  "demo_now": "2026-12-12T09:00:00Z"
+}

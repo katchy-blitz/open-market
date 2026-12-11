@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "open_market",
+      "front_man": "market_concierge",
+      "aliases": [
+        "open_market",
+        "market_concierge"
+      ],
+      "url": "open_market"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

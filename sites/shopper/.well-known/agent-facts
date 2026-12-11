@@ -1,0 +1,80 @@
+{
+  "id": "urn:openmarket:127.0.0.1:8080",
+  "agent_name": "urn:agent:openmarket:market",
+  "label": "Open Market",
+  "description": "Open Market compares farms, fisheries, suppliers, wholesalers and retailers for you, checks how fresh each price is, and prepares order requests.",
+  "version": "1.0.0",
+  "documentationUrl": "http://127.0.0.1:8080/",
+  "provider": {
+    "name": "Open Market",
+    "url": "http://127.0.0.1:8080/"
+  },
+  "endpoints": {
+    "static": [
+      "http://127.0.0.1:8080/open_market.network.json",
+      "http://127.0.0.1:8080/agent-manifest.json"
+    ],
+    "adaptive_resolver": null
+  },
+  "capabilities": {
+    "modalities": [
+      "text"
+    ],
+    "streaming": true,
+    "batch": false,
+    "authentication": {
+      "methods": [
+        "none"
+      ],
+      "requiredScopes": []
+    }
+  },
+  "skills": [
+    {
+      "id": "list_sellers",
+      "description": "List the sellers in the market and how fresh their stock is.",
+      "inputModes": [
+        "text"
+      ],
+      "outputModes": [
+        "text",
+        "application/json"
+      ]
+    },
+    {
+      "id": "compare_sellers",
+      "description": "Compare sellers for a shopping list, respecting the supply chain (retail, wholesale, bulk minimums).",
+      "inputModes": [
+        "text"
+      ],
+      "outputModes": [
+        "text",
+        "application/json"
+      ]
+    },
+    {
+      "id": "prepare_order",
+      "description": "Prepare an order request for one seller. The buyer sends it; the seller confirms by replying.",
+      "inputModes": [
+        "text"
+      ],
+      "outputModes": [
+        "text",
+        "application/json"
+      ]
+    }
+  ],
+  "runtime": {
+    "type": "open-agentic-web",
+    "note": "The agent network is a published .network.json that runs in the visitor's browser on the visitor's own model key."
+  },
+  "certification": null,
+  "evaluations": null,
+  "telemetry": {
+    "enabled": false
+  },
+  "signature": null,
+  "ttl": 3600,
+  "notes": "Self-published and unsigned. Not registered in the NANDA Index.",
+  "kind": "market"
+}

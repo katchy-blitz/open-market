@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Market</title>
+<meta name="description" content="A market where farms, fisheries, wholesalers and retailers are each their own website, and the supply chain stays intact. Ask once; agents compare sellers, check how fresh every price is, and prepare your order.">
+<link rel="icon" type="image/svg+xml" href="logo-mark.svg">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
+<link rel="alternate" type="application/json" href="/.well-known/agent-facts" title="Agent facts (NANDA style, unsigned)">
+<script type="module" src="market.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#h-list">Skip to the shopping list</a>
+<nav class="rail" id="rail" aria-label="Open Market menu"></nav>
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabindex="-1" hidden>
+  <header class="drawer-head"><h2 id="drawer-title"></h2><button class="icon-btn" id="drawer-close" aria-label="Close panel">&times;</button></header>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<main class="page" id="main">
+  <header class="hero">
+    <div class="awning" aria-hidden="true"></div>
+    <h1 class="brand"><img class="logo-mark" src="logo-mark.svg" alt="" width="56" height="56"><span>Open Market</span></h1>
+    <p class="tag">Buy from the right seller, every time. Farms sell to wholesalers, wholesalers to shops, shops to you. Ask once and the agents do the legwork.</p>
+  </header>
+
+  <section aria-labelledby="h-market" class="market">
+    <h2 id="h-market">The market, as the chain runs</h2>
+    <p class="hint">Choose a group to see its stalls.</p>
+    <div class="chain" id="chain"></div>
+    <div class="tierpanel" id="tierpanel" hidden></div>
+  </section>
+
+  <section class="panel need" aria-labelledby="h-list">
+    <h2 id="h-list">Compare prices</h2>
+    <fieldset class="buyer" id="buyer">
+      <legend>I am</legend>
+      <label><input type="radio" name="buyer" value="home" checked> <span>Buying food for home</span></label>
+      <label><input type="radio" name="buyer" value="shop"> <span>Stocking a shop or kitchen</span></label>
+      <label><input type="radio" name="buyer" value="wholesaler"> <span>Buying to resell in bulk</span></label>
+      <label><input type="radio" name="buyer" value="farm"> <span>Buying for my farm</span></label>
+    </fieldset>
+    <p class="who" id="who" role="status"></p>
+    <div id="chips" class="chips" aria-label="Try one of these"></div>
+    <form id="list-form" class="composer">
+      <label class="sr" for="want-input">Your shopping list</label>
+      <input id="want-input" placeholder="Items with amounts. For example: 5 kg onions, 2 dozen eggs" autocomplete="off">
+      <button id="btn-compare">Compare sellers</button>
+    </form>
+    <p class="hint">This works without any AI key. The assistant below does the same job in plain conversation.</p>
+    <div id="results" class="results" aria-live="polite"></div>
+  </section>
+
+  <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask the assistant</h2>
+    <p>Say what you need in your own words. The assistant compares sellers for you, prepares order requests, and can ask a seller's own assistant a question, after you agree on a card.</p>
+    <p class="assistant-note">No key needed: the free basic assistant reads shopping lists and reports what sellers list. For open questions, add your own AI key in the chat's settings and your messages go to the provider you choose. You confirm anything that cannot be undone before it happens.</p>
+    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the shopping list above.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

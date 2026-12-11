@@ -1,0 +1,89 @@
+{
+  "brand": "Open Market Assistant",
+  "networks": [
+    {
+      "name": "open_market",
+      "front_man": "market_concierge",
+      "hocon": "./open_market.network.json",
+      "description": "Open Market compares farms, fisheries, suppliers, wholesalers and retailers for you, checks how fresh each price is, and prepares order requests.",
+      "tags": [
+        "agentified-website",
+        "open-market",
+        "marketplace"
+      ],
+      "sample_queries": [
+        "Dinner for six: 2 kg salmon, 1 dozen eggs and 3 kg tomatoes",
+        "I run a shop and need 200 kg of tomatoes and 50 kg of potatoes",
+        "I need 30 bags of fertilizer and 40 bags of layer feed for my farm",
+        "Does Metro Fresh Wholesale deliver to shops?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:8080/basic/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081",
+    "http://localhost:8082",
+    "http://localhost:8083",
+    "http://localhost:8084",
+    "http://localhost:8085",
+    "http://localhost:8086",
+    "http://localhost:8087",
+    "http://localhost:8088"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the seller sites in allowed_peers, after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "open_market",
+    "front_man": "market_concierge",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1c6b3c"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "open_market",
+        "front_man": "market_concierge",
+        "aliases": [
+          "open_market",
+          "market_concierge"
+        ],
+        "url": "open_market"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "list_sellers",
+      "compare_sellers",
+      "prepare_order"
+    ]
+  }
+}

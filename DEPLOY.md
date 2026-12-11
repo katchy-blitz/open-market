@@ -1,0 +1,72 @@
+# Putting Open Market on a public URL
+
+Open Market is one small Node program that serves every site: the market at `https://your-domain/` and each seller at `https://<seller>.your-domain/`. Every seller needs its own address (its own "origin") because that is how the Cognizant runtime keeps sites apart and shows the visitor a consent card before one site asks another.
+
+So you need three things:
+
+1. A host that runs Node 20 or newer all the time (not a static host).
+2. A domain you control, with a **wildcard** DNS record (`*.your-domain` as well as `your-domain`).
+3. HTTPS that covers the wildcard.
+
+Static-only hosts (GitHub Pages, Netlify drop, Vercel static) will not work, because sellers are created while the site runs.
+
+## Settings
+
+Set these on the host. Nothing else is needed.
+
+| Setting | Example | Meaning |
+| --- | --- | --- |
+| `OPEN_MARKET_DOMAIN` | `openmarket.example.com` | Turns on public mode |
+| `OPEN_MARKET_SCHEME` | `https` | Default is `https` |
+| `PORT` | `8080` | The port your host sends traffic to (many hosts set this for you) |
+| `OPEN_MARKET_DATA_DIR` | `/data` | Where seller stalls are kept. **Put a persistent disk here**, or stalls vanish on every restart |
+
+You can use `config/deploy.json` instead of the first two (copy `config/deploy.example.json`).
+
+Start command: `node tools/build.mjs && node tools/serve-all.mjs`
+
+When the host already handles HTTPS for you (most do), the program listens on plain HTTP behind it. Only set `OPEN_MARKET_TLS_CERT` and `OPEN_MARKET_TLS_KEY` if the program itself must serve HTTPS.
+
+## Easiest routes
+
+**A small VPS with Caddy (most reliable for wildcards).** Any 5 dollar server works. Point `your-domain` and `*.your-domain` at it, run Open Market with `PORT=8080`, and put Caddy in front with a wildcard certificate (this needs a DNS plugin for your DNS provider, see Caddy's "wildcard certificates" page). Caddyfile:
+
+```
+your-domain, *.your-domain {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+**Fly.io.** Use the included `Dockerfile`, create a volume mounted at `/data`, set the settings above, and add certificates for both `your-domain` and `*.your-domain` with `fly certs add`.
+
+**Render or similar.** Works if the plan lets you add a wildcard custom domain and attach a disk at `/data`. Check that before you pick the plan.
+
+## Before you submit
+
+1. Open `https://your-domain/`. The market and all eight sample stalls should load.
+2. Open `https://your-domain/api/health`. It should say `"mode":"public"` and `"free_assistant":"basic"`.
+3. Open `https://green-valley-farm.your-domain/`. The seller page should load on its own address.
+4. In the market, type `2 kg salmon, 3 kg tomatoes` into the chat with no key set. You should get an answer.
+5. Create a stall with Sell here, open it, then delete it from Manage.
+6. Run the official checker on the live address (from the folder that holds `vendor/`):
+   `node vendor/agentify-website/scripts/build_network.mjs --check <site folder>` for the files, and use the competition's own checker page on the public URL.
+7. Open the site in a private window to confirm it works for someone who has never visited.
+
+## Free for judges to test
+
+The chat needs no key. The network file sets `publisher_funded: true`, and points at this site's own free endpoint `/basic/v1`, which answers with a built-in rules-based assistant that costs nothing. Judges can also add their own key under the chat's AI model settings.
+
+To give judges a real language model with no key, set these on the host, using a key you are happy to have rate-limited:
+
+| Setting | Example |
+| --- | --- |
+| `OPEN_MARKET_LLM_UPSTREAM` | `https://api.groq.com/openai/v1` |
+| `OPEN_MARKET_LLM_KEY` | your key (host secret, never in files) |
+| `OPEN_MARKET_LLM_MODEL` | a tool-calling model your provider offers |
+| `OPEN_MARKET_LLM_PER_HOUR` | `40` (messages per visitor per hour) |
+
+The key stays on the server. If the allowance runs out, visitors see a message telling them to add their own key.
+
+## Honest limits
+
+This was tested end to end with a private test domain and a self-signed certificate on one machine, and with the official checker. It has not been tested on a real host from here, so do the checklist above once you deploy.

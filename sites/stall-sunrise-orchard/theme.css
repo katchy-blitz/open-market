@@ -1,0 +1,61 @@
+/* Open Market look: market awnings and crate labels. One strong idea (the striped awning), everything else quiet. */
+:root {
+  --paper: #f1f4f2;
+  --card: #ffffff;
+  --ink: #17261e;
+  --muted: #55655b;
+  --line: #cdd8d1;
+  --primary: #1c6b3c;
+  --primary-ink: #ffffff;
+  --tomato: #c8372a;
+  --yolk: #f0b429;
+  --sea: #1d5f9c;
+  --soil: #8a5a2b;
+  --slate: #44566b;
+  --warn: #7d5200;
+  --warn-bg: #fff2cc;
+  --bad: #a3231d;
+  --bad-bg: #fde5e3;
+  --good-bg: #dff1e5;
+  --radius: 10px;
+  --font: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 var(--font); }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 .4em; font-weight: 800; }
+h1 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0 0 .8em; max-width: 68ch; }
+a { color: var(--primary); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; }
+.awning { height: 16px; background: repeating-linear-gradient(90deg, var(--awning, var(--primary)) 0 16px, #fff 16px 32px); border-bottom: 2px solid var(--ink); }
+.check { height: 16px; background: repeating-linear-gradient(90deg, var(--primary) 0 16px, #fff 16px 32px); border-bottom: 2px solid var(--ink); }
+.wrap { width: min(1180px, 100% - 32px); margin-inline: auto; }
+button { cursor: pointer; border: 2px solid var(--ink); background: var(--primary); color: var(--primary-ink); border-radius: 8px; padding: .55em 1em; font-weight: 700; min-height: 44px; }
+button:hover { filter: brightness(1.1); }
+button.quiet { background: transparent; color: var(--ink); border-color: var(--line); }
+button.quiet:hover { border-color: var(--ink); filter: none; }
+button.go { background: var(--primary); }
+button[disabled] { opacity: .5; cursor: not-allowed; }
+input, select, textarea { border: 2px solid var(--line); border-radius: 8px; padding: .5em .7em; background: #fff; width: 100%; min-height: 44px; }
+textarea { min-height: 7em; }
+label { display: block; font-weight: 600; margin: .7em 0; }
+label > input, label > select, label > textarea { margin-top: .25em; font-weight: 400; }
+fieldset { border: 2px solid var(--line); border-radius: 8px; margin: .8em 0; padding: .3em .9em .5em; }
+legend { font-weight: 800; padding: 0 .3em; }
+.badge { display: inline-block; font-size: .82rem; font-weight: 700; border-radius: 99px; padding: .1em .65em; border: 1.5px solid currentColor; white-space: nowrap; }
+.badge.ok { color: var(--primary); background: var(--good-bg); }
+.badge.warn { color: var(--warn); background: var(--warn-bg); }
+.badge.bad { color: var(--bad); background: var(--bad-bg); }
+/* The sample label: a crate tag, not a bracket */
+.sample-tag { display: inline-block; font-size: .78rem; font-weight: 800; background: var(--yolk); color: var(--ink); border: 2px solid var(--ink); border-radius: 4px 12px 4px 12px; padding: .05em .6em; vertical-align: middle; transform: rotate(-2deg); }
+.hint { color: var(--muted); font-size: .92rem; }
+dialog { border: 3px solid var(--ink); border-radius: var(--radius); padding: 1.2em; width: min(540px, 100% - 24px); background: var(--card); color: var(--ink); max-height: 92vh; overflow: auto; }
+dialog::backdrop { background: rgba(23, 38, 30, .55); }
+dialog .row { display: flex; gap: .5em; flex-wrap: wrap; margin-top: 1em; }
+.sr { position: absolute; left: -9999px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+[hidden] { display: none !important; }

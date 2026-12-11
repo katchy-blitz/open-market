@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Open Market">
+<rect width="64" height="64" rx="15" fill="#1c6b3c"/>
+<path d="M8,12h8v10a4,4 0 0 1 -8,0z" fill="#f5b82e"/><path d="M16,12h8v10a4,4 0 0 1 -8,0z" fill="#ffffff"/><path d="M24,12h8v10a4,4 0 0 1 -8,0z" fill="#f5b82e"/><path d="M32,12h8v10a4,4 0 0 1 -8,0z" fill="#ffffff"/><path d="M40,12h8v10a4,4 0 0 1 -8,0z" fill="#f5b82e"/><path d="M48,12h8v10a4,4 0 0 1 -8,0z" fill="#ffffff"/>
+<rect x="8" y="10" width="48" height="3" rx="1.5" fill="#17261e" opacity=".35"/>
+<circle cx="32" cy="43" r="10" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="54.0 8.8" transform="rotate(-20 32 43)"/>
+<circle cx="38.7" cy="35.6" r="3.4" fill="#f5b82e" stroke="#1c6b3c" stroke-width="1.6"/>
+</svg>

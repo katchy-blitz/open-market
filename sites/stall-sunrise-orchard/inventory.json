@@ -1,0 +1,106 @@
+{
+  "version": 2,
+  "stall_id": "sunrise-orchard",
+  "currency": "USD",
+  "sample": true,
+  "last_checkin_at": "2026-12-12T03:00:00.000Z",
+  "freshness": {
+    "stock_hours": 24,
+    "price_days": 7
+  },
+  "seller": {
+    "name": "Sunrise Orchard and Fields",
+    "role": "farm",
+    "role_label": "Farm",
+    "description": "Sample farm: potatoes, onions, hothouse tomatoes and strawberries.",
+    "profile": {
+      "category": "Orchard and field crops",
+      "location": "Sunrise Ridge",
+      "hours": "Open 7am to 4pm daily",
+      "delivery": "Pickup, or truck delivery over 200 kg",
+      "payment": "Bank transfer"
+    },
+    "contact": {},
+    "suppliers": []
+  },
+  "items": [
+    {
+      "id": "potatoes",
+      "name": "Potatoes",
+      "aliases": [
+        "potato"
+      ],
+      "category": "produce",
+      "price": 1.1,
+      "unit": "kg",
+      "min_order": 10,
+      "tiers": [
+        {
+          "min_qty": 100,
+          "price": 0.9
+        }
+      ],
+      "harvested_at": "2026-12-09T21:00:00.000Z",
+      "in_stock": true,
+      "qty": 5000,
+      "stock_checked_at": "2026-12-12T03:00:00.000Z",
+      "price_checked_at": "2026-12-12T03:00:00.000Z"
+    },
+    {
+      "id": "onions",
+      "name": "Brown onions",
+      "aliases": [
+        "onions",
+        "onion"
+      ],
+      "category": "produce",
+      "price": 1.3,
+      "unit": "kg",
+      "min_order": 10,
+      "in_stock": true,
+      "qty": 3000,
+      "stock_checked_at": "2026-12-12T03:00:00.000Z",
+      "price_checked_at": "2026-12-12T03:00:00.000Z"
+    },
+    {
+      "id": "hothouse-tomatoes",
+      "name": "Hothouse tomatoes",
+      "aliases": [
+        "tomatoes",
+        "tomato"
+      ],
+      "category": "produce",
+      "price": 2.1,
+      "unit": "kg",
+      "min_order": 20,
+      "tiers": [
+        {
+          "min_qty": 200,
+          "price": 1.6
+        }
+      ],
+      "harvested_at": "2026-12-09T11:00:00.000Z",
+      "in_stock": true,
+      "qty": 400,
+      "stock_checked_at": "2026-12-10T05:00:00.000Z",
+      "price_checked_at": "2026-12-03T09:00:00.000Z"
+    },
+    {
+      "id": "strawberries",
+      "name": "Strawberries",
+      "aliases": [
+        "strawberry"
+      ],
+      "category": "produce",
+      "price": 7.5,
+      "unit": "kg",
+      "min_order": 1,
+      "harvested_at": "2026-12-11T23:00:00.000Z",
+      "in_stock": true,
+      "qty": 60,
+      "stock_checked_at": "2026-12-12T03:00:00.000Z",
+      "price_checked_at": "2026-12-12T03:00:00.000Z"
+    }
+  ],
+  "demo_now": "2026-12-12T09:00:00Z"
+}

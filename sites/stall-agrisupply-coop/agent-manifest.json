@@ -1,0 +1,78 @@
+{
+  "brand": "AgriSupply Co-op Assistant",
+  "networks": [
+    {
+      "name": "agrisupply_coop_stall",
+      "front_man": "agrisupply_coop_front_desk",
+      "hocon": "./agrisupply_coop_stall.network.json",
+      "description": "Sample co-op: fertilizer, feed, seedlings and irrigation supplies for farms.",
+      "tags": [
+        "agentified-website",
+        "open-market",
+        "seller"
+      ],
+      "sample_queries": [
+        "What do you have in stock right now, and what does it cost?",
+        "Is the stock list up to date?",
+        "What is the minimum order, and is there a bulk price?",
+        "Do you deliver?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:8080/basic/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "agrisupply_coop_stall",
+    "front_man": "agrisupply_coop_front_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#8a5a2b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "agrisupply_coop_stall",
+        "front_man": "agrisupply_coop_front_desk",
+        "aliases": [
+          "agrisupply_coop_stall",
+          "agrisupply_coop_front_desk"
+        ],
+        "url": "agrisupply_coop_stall"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_price_list"
+    ]
+  }
+}

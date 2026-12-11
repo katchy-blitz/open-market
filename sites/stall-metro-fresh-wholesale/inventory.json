@@ -1,0 +1,165 @@
+{
+  "version": 2,
+  "stall_id": "metro-fresh-wholesale",
+  "currency": "USD",
+  "sample": true,
+  "last_checkin_at": "2026-12-12T05:00:00.000Z",
+  "freshness": {
+    "stock_hours": 24,
+    "price_days": 7
+  },
+  "seller": {
+    "name": "Metro Fresh Wholesale",
+    "role": "wholesaler",
+    "role_label": "Wholesaler",
+    "description": "Sample wholesaler: crates and sacks for shops, restaurants and manufacturers. Buys from local farms.",
+    "profile": {
+      "category": "Fresh produce wholesale",
+      "location": "Central produce hall, bay 14",
+      "hours": "Trading 4am to 11am, Monday to Saturday",
+      "delivery": "Scheduled routes to shops, next morning",
+      "payment": "Account or transfer"
+    },
+    "contact": {},
+    "suppliers": [
+      {
+        "name": "Green Valley Farm",
+        "page": "http://localhost:8081/"
+      },
+      {
+        "name": "Sunrise Orchard and Fields",
+        "page": "http://localhost:8082/"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "tomato-crate",
+      "name": "Tomatoes, 20 kg crate",
+      "aliases": [
+        "tomatoes",
+        "tomato"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 20,
+        "unit": "kg"
+      },
+      "price": 52,
+      "unit": "crate",
+      "min_order": 2,
+      "tiers": [
+        {
+          "min_qty": 10,
+          "price": 48
+        },
+        {
+          "min_qty": 40,
+          "price": 44
+        }
+      ],
+      "harvested_at": "2026-12-11T09:00:00.000Z",
+      "in_stock": true,
+      "qty": 160,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    },
+    {
+      "id": "onion-sack",
+      "name": "Onions, 25 kg sack",
+      "aliases": [
+        "onions",
+        "onion"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 25,
+        "unit": "kg"
+      },
+      "price": 30,
+      "unit": "sack",
+      "min_order": 2,
+      "in_stock": true,
+      "qty": 220,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    },
+    {
+      "id": "potato-sack",
+      "name": "Potatoes, 25 kg sack",
+      "aliases": [
+        "potatoes",
+        "potato"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 25,
+        "unit": "kg"
+      },
+      "price": 26,
+      "unit": "sack",
+      "min_order": 2,
+      "tiers": [
+        {
+          "min_qty": 20,
+          "price": 23
+        }
+      ],
+      "in_stock": true,
+      "qty": 300,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    },
+    {
+      "id": "egg-case",
+      "name": "Eggs, case of 30 dozen",
+      "aliases": [
+        "eggs",
+        "egg"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 30,
+        "unit": "dozen"
+      },
+      "price": 118,
+      "unit": "case",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 40,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    },
+    {
+      "id": "rice-bag",
+      "name": "Rice, 50 kg bag",
+      "aliases": [
+        "rice",
+        "bag of rice"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 50,
+        "unit": "kg"
+      },
+      "price": 38,
+      "unit": "bag",
+      "min_order": 10,
+      "tiers": [
+        {
+          "min_qty": 100,
+          "price": 35
+        },
+        {
+          "min_qty": 300,
+          "price": 33
+        }
+      ],
+      "in_stock": true,
+      "qty": 600,
+      "stock_checked_at": "2026-12-12T05:00:00.000Z",
+      "price_checked_at": "2026-12-12T05:00:00.000Z"
+    }
+  ],
+  "demo_now": "2026-12-12T09:00:00Z"
+}

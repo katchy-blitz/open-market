@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "open_market"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

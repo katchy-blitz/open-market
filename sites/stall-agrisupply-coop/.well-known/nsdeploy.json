@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "agrisupply_coop_stall",
+      "front_man": "agrisupply_coop_front_desk",
+      "aliases": [
+        "agrisupply_coop_stall",
+        "agrisupply_coop_front_desk"
+      ],
+      "url": "agrisupply_coop_stall"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

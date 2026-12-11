@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "village_green_market_stall"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

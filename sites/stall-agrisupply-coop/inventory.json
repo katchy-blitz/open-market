@@ -1,0 +1,125 @@
+{
+  "version": 2,
+  "stall_id": "agrisupply-coop",
+  "currency": "USD",
+  "sample": true,
+  "last_checkin_at": "2026-12-12T01:00:00.000Z",
+  "freshness": {
+    "stock_hours": 48,
+    "price_days": 14
+  },
+  "seller": {
+    "name": "AgriSupply Co-op",
+    "role": "input_supplier",
+    "role_label": "Farm supplies",
+    "description": "Sample co-op: fertilizer, feed, seedlings and irrigation supplies for farms.",
+    "profile": {
+      "category": "Seeds, feed, fertilizer and equipment",
+      "location": "Co-op yard, Route 9",
+      "hours": "Yard open 7am to 5pm, Monday to Saturday",
+      "delivery": "Farm delivery on orders over 20 bags",
+      "payment": "Account, transfer or cash"
+    },
+    "contact": {},
+    "suppliers": []
+  },
+  "items": [
+    {
+      "id": "npk-fertilizer",
+      "name": "NPK fertilizer 50 kg bag",
+      "aliases": [
+        "fertilizer",
+        "fertiliser",
+        "npk"
+      ],
+      "category": "supplies",
+      "price": 38,
+      "unit": "bag",
+      "min_order": 1,
+      "tiers": [
+        {
+          "min_qty": 20,
+          "price": 34
+        },
+        {
+          "min_qty": 100,
+          "price": 31
+        }
+      ],
+      "in_stock": true,
+      "qty": 400,
+      "stock_checked_at": "2026-12-12T01:00:00.000Z",
+      "price_checked_at": "2026-12-12T01:00:00.000Z"
+    },
+    {
+      "id": "layer-feed",
+      "name": "Layer feed 25 kg bag",
+      "aliases": [
+        "layer feed",
+        "chicken feed",
+        "feed"
+      ],
+      "category": "supplies",
+      "price": 17.5,
+      "unit": "bag",
+      "min_order": 1,
+      "tiers": [
+        {
+          "min_qty": 40,
+          "price": 15.5
+        }
+      ],
+      "in_stock": true,
+      "qty": 220,
+      "stock_checked_at": "2026-12-12T01:00:00.000Z",
+      "price_checked_at": "2026-12-12T01:00:00.000Z"
+    },
+    {
+      "id": "tomato-seedlings",
+      "name": "Tomato seedling tray of 72",
+      "aliases": [
+        "tomato seedlings",
+        "seedlings"
+      ],
+      "category": "supplies",
+      "price": 14,
+      "unit": "tray",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 90,
+      "stock_checked_at": "2026-12-12T01:00:00.000Z",
+      "price_checked_at": "2026-12-12T01:00:00.000Z"
+    },
+    {
+      "id": "drip-tape",
+      "name": "Drip tape roll 500 m",
+      "aliases": [
+        "drip tape",
+        "irrigation"
+      ],
+      "category": "supplies",
+      "price": 65,
+      "unit": "roll",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 12,
+      "stock_checked_at": "2026-12-12T01:00:00.000Z",
+      "price_checked_at": "2026-12-12T01:00:00.000Z"
+    },
+    {
+      "id": "compost",
+      "name": "Organic compost 1 ton",
+      "aliases": [
+        "compost"
+      ],
+      "category": "supplies",
+      "price": 90,
+      "unit": "ton",
+      "in_stock": false,
+      "qty": 0,
+      "stock_checked_at": "2026-12-12T01:00:00.000Z",
+      "price_checked_at": "2026-12-12T01:00:00.000Z"
+    }
+  ],
+  "demo_now": "2026-12-12T09:00:00Z"
+}

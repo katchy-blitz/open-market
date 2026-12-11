@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "sunrise_orchard_stall",
+      "front_man": "sunrise_orchard_front_desk",
+      "aliases": [
+        "sunrise_orchard_stall",
+        "sunrise_orchard_front_desk"
+      ],
+      "url": "sunrise_orchard_stall"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

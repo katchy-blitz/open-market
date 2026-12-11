@@ -1,0 +1,69 @@
+{
+  "id": "urn:openmarket:localhost:8085",
+  "agent_name": "urn:agent:openmarket:metro-fresh-wholesale",
+  "label": "Metro Fresh Wholesale",
+  "description": "Sample wholesaler: crates and sacks for shops, restaurants and manufacturers. Buys from local farms.",
+  "version": "1.0.0",
+  "documentationUrl": "http://localhost:8085/",
+  "provider": {
+    "name": "Open Market",
+    "url": "http://localhost:8085/"
+  },
+  "endpoints": {
+    "static": [
+      "http://localhost:8085/metro_fresh_wholesale_stall.network.json",
+      "http://localhost:8085/agent-manifest.json"
+    ],
+    "adaptive_resolver": null
+  },
+  "capabilities": {
+    "modalities": [
+      "text"
+    ],
+    "streaming": true,
+    "batch": false,
+    "authentication": {
+      "methods": [
+        "none"
+      ],
+      "requiredScopes": []
+    }
+  },
+  "skills": [
+    {
+      "id": "get_price_list",
+      "description": "Read this seller's live price list with how fresh each price and stock count is.",
+      "inputModes": [
+        "text"
+      ],
+      "outputModes": [
+        "text",
+        "application/json"
+      ]
+    },
+    {
+      "id": "ask_seller",
+      "description": "Ask this seller's assistant about prices, stock, minimum orders, delivery and hours.",
+      "inputModes": [
+        "text"
+      ],
+      "outputModes": [
+        "text",
+        "application/json"
+      ]
+    }
+  ],
+  "runtime": {
+    "type": "open-agentic-web",
+    "note": "The agent network is a published .network.json that runs in the visitor's browser on the visitor's own model key."
+  },
+  "certification": null,
+  "evaluations": null,
+  "telemetry": {
+    "enabled": false
+  },
+  "signature": null,
+  "ttl": 3600,
+  "notes": "Self-published and unsigned. Not registered in the NANDA Index.",
+  "kind": "seller"
+}

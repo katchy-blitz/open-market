@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "corner_basket_grocer_stall"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

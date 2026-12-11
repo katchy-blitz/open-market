@@ -1,0 +1,99 @@
+# Open Market
+
+A farm-to-shelf market where **every seller is its own website with its own agent**. Farms, fisheries, farm-supply sellers, wholesalers and retailers each publish a live price list. A shopper's assistant compares them, checks how fresh each price and stock figure is, and prepares an order request that you send to the seller by WhatsApp, email or text.
+
+Built for the Open Agentic Web Challenge on Cognizant's official runtime (`vendor/agentify-website/`, Apache 2.0, copied unchanged into every site).
+
+## Try it with no key
+
+The chat works straight away. The network file declares a **publisher-funded** router, which is the challenge's own setting for "free to test": the site answers chat requests itself through `/basic/v1`, with a built-in rules-based assistant that reads shopping lists, calls the market's tools and reports the results. Visitors who want a full AI model add their own key under **AI model settings** in the chat. The owner can also plug in one funded key on the server (see `DEPLOY.md`).
+
+## The distribution chain
+
+- Farms and fisheries sell to wholesalers.
+- Wholesalers sell in bulk only, to shops, kitchens and retailers. A household may buy from a wholesaler only if its order meets the bulk minimum.
+- Retailers sell to households.
+- Farm suppliers sell to farms.
+
+The market page groups stalls by these tiers. Sample stalls are labelled **Sample** wherever they appear.
+
+## Sites
+
+| Site | Role |
+| --- | --- |
+| `sites/shopper` | The market: stalls by tier, shopping-list form, assistant, your requests, Sell here |
+| `sites/stall-*` (8 samples) | Two farms, a fishery, a farm-supply co-op, two wholesalers, a grocer and a village shop |
+| `live/` | Stalls created through **Sell here** (created while the server runs; kept between restarts) |
+
+## Run it on your computer
+
+1. Install Node 20 or newer (nodejs.org).
+2. Double-click `Start Open Market.bat` (Windows) or run `./start-open-market.sh`. Or: `node tools/build.mjs` then `node tools/serve-all.mjs`.
+3. Open http://127.0.0.1:8080/ (use `127.0.0.1`, not `localhost`, for the market).
+
+Locally each seller has its own port (8081 to 8088 for the samples, 8101 and up for stalls you create), because the runtime only allows plain http between loopback addresses.
+
+Old files from earlier versions are removed automatically when you start the program (`tools/cleanup-old-files.mjs`). It only deletes a fixed list of leftovers and never touches `live/` or `vendor/`.
+
+## Put it on a public URL
+
+See `DEPLOY.md`. In short: one Node host, a wildcard domain and HTTPS, and two settings (`OPEN_MARKET_DOMAIN`, `OPEN_MARKET_SCHEME`). The market is then `https://your-domain/` and each seller is `https://<seller>.your-domain/`.
+
+## Selling and managing stalls
+
+- **Sell here** creates a real stall with one button, from a name, a seller type, and a pasted price list. Wholesalers must set a bulk minimum.
+- **Manage** (in Sell here, under My stalls) lets the owner change prices, add or remove items, update stock, and **delete the stall** (after typing its name). Ownership is a secret key kept in the browser that created the stall; the server stores only its hash.
+- A stall page shows visitors the price list only. It never shows owner controls.
+
+## How it fits the challenge
+
+- **Network file and runtime:** every site has `agent-manifest.json`, a network `.hocon`, the generated `.network.json`, and the official `runtime/`, built by `tools/build.mjs` and verified with the official `--check` in the build and in the unit tests.
+- **Interface for users and agents:** the page has its own buttons. The same operations are registered as site actions, so the assistant and the buttons follow the same rules.
+- **Called by other agents:** each seller shares one read-only tool, its live price list. Any agent website can call it.
+- **Calls other agents:** the shopper asks any seller's assistant a question. Corner Basket Grocer asks Metro Fresh Wholesale, which asks the farms: a real chain of sites, each hop behind its own consent card.
+- **LLM settings:** the official settings panel (own key, OpenAI-compatible providers, Otari). Default is the free router above.
+- **Optional extras:** NANDA-style agent facts (below). Otari is available as a provider in the settings but is not required by this project.
+
+## NANDA
+
+Every site publishes `/.well-known/agent-facts`, an unsigned, NANDA-style self-description of the agent (identity, endpoints, capabilities, skills). It is linked from each page. It does **not** register anything in the NANDA Index (the paper describes the format; there is no public sign-up to call), and it says so in the file. It changes nothing else in the project.
+
+## Stale data never misleads
+
+Each item carries `stock_checked_at` and `price_checked_at`. A seller sets how old is too old (default 24 hours for stock, 7 days for prices). Older stock is shown as **not confirmed** and is never offered as available. Older prices carry a "may have changed" flag.
+
+## Currency
+
+Prices default to US dollars. In **Display settings** choose another currency; rates are fetched automatically (open.er-api.com, cached 12 hours). If no rate is available the seller's own currency is shown. Order messages stay in the seller's currency.
+
+## Accessibility and phones
+
+Skip link, dialog panel with focus handling (Escape closes and returns focus), labelled controls, live status messages, WCAG AA text contrast on the palette, reduced-motion support, tap targets of 44 pixels, and no sideways scrolling at 390 pixels wide.
+
+## Add your own seller from the command line
+
+```
+node tools/new-seller.mjs --name "Hill Farm" --kind farm --offers "tomatoes and eggs" --prices prices.txt --out ../hill-farm
+```
+
+`prices.txt` is one item per line (`Tomatoes 2.40 per kg`). The result is a complete static site.
+
+## Tests
+
+- `node --test tests/unit.test.mjs`: freshness, comparison, chain rules, official schema rules and the official network checker on every site.
+- With the sites running: `NODE_PATH=$(npm root -g) node tests/e2e.mjs` drives a real browser against the official runtime with a scripted fake AI (tool calls, consent cards, confirmation, Sell here, Manage, delete, accessibility). It also runs against a public-style setup (https and subdomains).
+- `node tests/keyless.mjs`: a first-time visitor with no key gets answers from the free assistant.
+
+## Using a real model with your own key
+
+Open the chat's **AI model settings**, pick a provider (for example Groq: address `https://api.groq.com/openai/v1`, a tool-calling model such as `llama-3.3-70b-versatile`), paste your key and save. Keys stay in your browser and are never put in files.
+
+## Honest limits
+
+- The free assistant is rules-based. It handles shopping lists and questions that name a seller; open-ended conversation needs a real model.
+- Stalls and accounts created through the site are stored by the server (stalls) or in the browser (profiles, history). There are no passwords.
+- Tested on one machine with a private domain; not yet on a real public host.
+
+## Licence
+
+MIT for Open Market (see `LICENSE`). `vendor/agentify-website/` is from Cognizant's agentic-web repository under Apache 2.0.

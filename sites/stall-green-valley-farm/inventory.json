@@ -1,0 +1,136 @@
+{
+  "version": 2,
+  "stall_id": "green-valley-farm",
+  "currency": "USD",
+  "sample": true,
+  "last_checkin_at": "2026-12-12T06:00:00.000Z",
+  "freshness": {
+    "stock_hours": 24,
+    "price_days": 7
+  },
+  "seller": {
+    "name": "Green Valley Farm",
+    "role": "farm",
+    "role_label": "Farm",
+    "description": "Sample farm: vine tomatoes, sweet corn, spinach and free-range eggs, sold by the kilo or in bulk.",
+    "profile": {
+      "category": "Vegetable and egg farm",
+      "location": "Willow Creek valley",
+      "hours": "Packing 6am to noon, Monday to Saturday",
+      "delivery": "Truck delivery for 100 kg and over, pickup below that",
+      "payment": "Bank transfer or cash on pickup"
+    },
+    "contact": {},
+    "suppliers": []
+  },
+  "items": [
+    {
+      "id": "vine-tomatoes",
+      "name": "Vine tomatoes",
+      "aliases": [
+        "tomatoes",
+        "tomato"
+      ],
+      "category": "produce",
+      "price": 2.4,
+      "unit": "kg",
+      "min_order": 5,
+      "tiers": [
+        {
+          "min_qty": 50,
+          "price": 2
+        },
+        {
+          "min_qty": 200,
+          "price": 1.7
+        }
+      ],
+      "harvested_at": "2026-12-11T13:00:00.000Z",
+      "in_stock": true,
+      "qty": 1800,
+      "stock_checked_at": "2026-12-12T06:00:00.000Z",
+      "price_checked_at": "2026-12-12T06:00:00.000Z"
+    },
+    {
+      "id": "sweet-corn",
+      "name": "Sweet corn",
+      "aliases": [
+        "corn"
+      ],
+      "category": "produce",
+      "price": 5.5,
+      "unit": "dozen",
+      "min_order": 1,
+      "harvested_at": "2026-12-11T11:00:00.000Z",
+      "in_stock": true,
+      "qty": 120,
+      "stock_checked_at": "2026-12-12T06:00:00.000Z",
+      "price_checked_at": "2026-12-12T06:00:00.000Z"
+    },
+    {
+      "id": "spinach",
+      "name": "Baby spinach",
+      "aliases": [
+        "spinach"
+      ],
+      "category": "produce",
+      "price": 6,
+      "unit": "kg",
+      "min_order": 2,
+      "harvested_at": "2026-12-11T19:00:00.000Z",
+      "in_stock": true,
+      "qty": 40,
+      "stock_checked_at": "2026-12-12T06:00:00.000Z",
+      "price_checked_at": "2026-12-12T06:00:00.000Z"
+    },
+    {
+      "id": "free-range-eggs",
+      "name": "Free-range eggs",
+      "aliases": [
+        "eggs",
+        "egg"
+      ],
+      "category": "produce",
+      "price": 4.2,
+      "unit": "dozen",
+      "min_order": 1,
+      "tiers": [
+        {
+          "min_qty": 30,
+          "price": 3.6
+        }
+      ],
+      "in_stock": true,
+      "qty": 300,
+      "stock_checked_at": "2026-12-12T06:00:00.000Z",
+      "price_checked_at": "2026-12-12T06:00:00.000Z"
+    },
+    {
+      "id": "rice-bag",
+      "name": "Rice, 50 kg bag",
+      "aliases": [
+        "rice",
+        "bag of rice"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 50,
+        "unit": "kg"
+      },
+      "price": 31,
+      "unit": "bag",
+      "min_order": 20,
+      "tiers": [
+        {
+          "min_qty": 200,
+          "price": 29
+        }
+      ],
+      "in_stock": true,
+      "qty": 900,
+      "stock_checked_at": "2026-12-12T06:00:00.000Z",
+      "price_checked_at": "2026-12-12T06:00:00.000Z"
+    }
+  ],
+  "demo_now": "2026-12-12T09:00:00Z"
+}

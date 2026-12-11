@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "coastline_seafood_wholesale_stall"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "village_green_market_stall",
+      "front_man": "village_green_market_front_desk",
+      "aliases": [
+        "village_green_market_stall",
+        "village_green_market_front_desk"
+      ],
+      "url": "village_green_market_stall"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

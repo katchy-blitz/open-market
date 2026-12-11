@@ -1,0 +1,66 @@
+[
+  {
+    "id": "green-valley-farm",
+    "name": "Green Valley Farm",
+    "role": "farm",
+    "base": "http://localhost:8081/",
+    "sample": true,
+    "network": "http://localhost:8081/green_valley_farm_stall"
+  },
+  {
+    "id": "sunrise-orchard",
+    "name": "Sunrise Orchard and Fields",
+    "role": "farm",
+    "base": "http://localhost:8082/",
+    "sample": true,
+    "network": "http://localhost:8082/sunrise_orchard_stall"
+  },
+  {
+    "id": "blue-harbor-fish",
+    "name": "Blue Harbor Fish",
+    "role": "fishery",
+    "base": "http://localhost:8083/",
+    "sample": true,
+    "network": "http://localhost:8083/blue_harbor_fish_stall"
+  },
+  {
+    "id": "agrisupply-coop",
+    "name": "AgriSupply Co-op",
+    "role": "input_supplier",
+    "base": "http://localhost:8084/",
+    "sample": true,
+    "network": "http://localhost:8084/agrisupply_coop_stall"
+  },
+  {
+    "id": "metro-fresh-wholesale",
+    "name": "Metro Fresh Wholesale",
+    "role": "wholesaler",
+    "base": "http://localhost:8085/",
+    "sample": true,
+    "network": "http://localhost:8085/metro_fresh_wholesale_stall"
+  },
+  {
+    "id": "corner-basket-grocer",
+    "name": "Corner Basket Grocer",
+    "role": "retailer",
+    "base": "http://localhost:8086/",
+    "sample": true,
+    "network": "http://localhost:8086/corner_basket_grocer_stall"
+  },
+  {
+    "id": "coastline-seafood-wholesale",
+    "name": "Coastline Seafood Wholesale",
+    "role": "wholesaler",
+    "base": "http://localhost:8087/",
+    "sample": true,
+    "network": "http://localhost:8087/coastline_seafood_wholesale_stall"
+  },
+  {
+    "id": "village-green-market",
+    "name": "Village Green Market",
+    "role": "retailer",
+    "base": "http://localhost:8088/",
+    "sample": true,
+    "network": "http://localhost:8088/village_green_market_stall"
+  }
+]

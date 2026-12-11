@@ -1,0 +1,135 @@
+{
+  "version": 2,
+  "stall_id": "corner-basket-grocer",
+  "currency": "USD",
+  "sample": true,
+  "last_checkin_at": "2026-12-12T07:00:00.000Z",
+  "freshness": {
+    "stock_hours": 24,
+    "price_days": 7
+  },
+  "seller": {
+    "name": "Corner Basket Grocer",
+    "role": "retailer",
+    "role_label": "Retailer",
+    "description": "Sample neighbourhood grocer: everyday fresh food for households. Restocks from a wholesaler.",
+    "profile": {
+      "category": "Neighbourhood grocer",
+      "location": "Maple Street, next to the bus stop",
+      "hours": "8am to 8pm daily",
+      "delivery": "Free delivery within 2 km over $25",
+      "payment": "Card, cash or mobile pay"
+    },
+    "contact": {},
+    "suppliers": [
+      {
+        "name": "Metro Fresh Wholesale",
+        "page": "http://localhost:8085/"
+      },
+      {
+        "name": "Coastline Seafood Wholesale",
+        "page": "http://localhost:8087/"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "rice",
+      "name": "Rice, 5 kg bag",
+      "aliases": [
+        "rice",
+        "bag of rice"
+      ],
+      "category": "produce",
+      "pack_size": {
+        "amount": 5,
+        "unit": "kg"
+      },
+      "price": 6.5,
+      "unit": "bag",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 120,
+      "stock_checked_at": "2026-12-12T07:00:00.000Z",
+      "price_checked_at": "2026-12-12T07:00:00.000Z"
+    },
+    {
+      "id": "tomatoes",
+      "name": "Tomatoes",
+      "aliases": [
+        "tomato"
+      ],
+      "category": "produce",
+      "price": 3.6,
+      "unit": "kg",
+      "min_order": 0.5,
+      "harvested_at": "2026-12-11T07:00:00.000Z",
+      "in_stock": true,
+      "qty": 60,
+      "stock_checked_at": "2026-12-12T07:00:00.000Z",
+      "price_checked_at": "2026-12-12T07:00:00.000Z"
+    },
+    {
+      "id": "eggs",
+      "name": "Eggs",
+      "aliases": [
+        "egg"
+      ],
+      "category": "produce",
+      "price": 5.4,
+      "unit": "dozen",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 40,
+      "stock_checked_at": "2026-12-12T07:00:00.000Z",
+      "price_checked_at": "2026-12-12T07:00:00.000Z"
+    },
+    {
+      "id": "potatoes",
+      "name": "Potatoes",
+      "aliases": [
+        "potato"
+      ],
+      "category": "produce",
+      "price": 1.9,
+      "unit": "kg",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 80,
+      "stock_checked_at": "2026-12-12T07:00:00.000Z",
+      "price_checked_at": "2026-12-12T07:00:00.000Z"
+    },
+    {
+      "id": "salmon",
+      "name": "Salmon fillet",
+      "aliases": [
+        "salmon"
+      ],
+      "category": "produce",
+      "price": 29,
+      "unit": "kg",
+      "min_order": 0.3,
+      "harvested_at": "2026-12-11T03:00:00.000Z",
+      "in_stock": true,
+      "qty": 6,
+      "stock_checked_at": "2026-12-12T07:00:00.000Z",
+      "price_checked_at": "2026-12-12T07:00:00.000Z"
+    },
+    {
+      "id": "strawberries",
+      "name": "Strawberries",
+      "aliases": [
+        "strawberry"
+      ],
+      "category": "produce",
+      "price": 4.5,
+      "unit": "punnet",
+      "min_order": 1,
+      "in_stock": true,
+      "qty": 25,
+      "stock_checked_at": "2026-12-12T07:00:00.000Z",
+      "price_checked_at": "2026-12-12T07:00:00.000Z"
+    }
+  ],
+  "demo_now": "2026-12-12T09:00:00Z"
+}

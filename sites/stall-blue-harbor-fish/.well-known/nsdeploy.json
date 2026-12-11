@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "blue_harbor_fish_stall",
+      "front_man": "blue_harbor_fish_front_desk",
+      "aliases": [
+        "blue_harbor_fish_stall",
+        "blue_harbor_fish_front_desk"
+      ],
+      "url": "blue_harbor_fish_stall"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
