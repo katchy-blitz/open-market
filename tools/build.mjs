@@ -90,6 +90,7 @@ for (const s of STALLS) {
   const { makeAgentFacts, MARKET_SKILLS } = await import('../shared/agent-facts.js');
   put(join(dir, '.well-known/agent-facts'), JSON.stringify(makeAgentFacts({ slug: 'market', name: 'Open Market', description: net.metadata.description, base: shopperUrl(deploy), network: 'open_market', skills: MARKET_SKILLS, kind: 'market' }), null, 2));
   for (const f of ['freshness.js', 'prefs.js', 'market-core.js', 'wants.js', 'theme.css', 'stall-kit.js', 'agent-facts.js', 'rules.generated.js']) copy(join(shared, f), join(dir, f));
+  copy(join(shared, 'market-bridge-actions.js'), join(dir, 'bridge/bridge-actions.js'));
   addKit(dir);
   log.push('shopper: ' + buildNetwork(dir, 'open_market'));
 }

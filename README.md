@@ -53,7 +53,7 @@ Hosts like Render's free plan forget their files on restart. Set `OPEN_MARKET_ST
 
 - **Network file and runtime:** every site has `agent-manifest.json`, a network `.hocon`, the generated `.network.json`, and the official `runtime/`, built by `tools/build.mjs` and verified with the official `--check` in the build and in the unit tests.
 - **Interface for users and agents:** the page has its own buttons. The same operations are registered as site actions, so the assistant and the buttons follow the same rules.
-- **Called by other agents:** each seller shares one read-only tool, its live price list. Any agent website can call it.
+- **Called by other agents:** each seller shares one read-only tool, its live price list. The market shares two read-only tools, `list_sellers` and `compare_sellers`, so another agent site can compare a shopping list across the whole market. Neither can place an order. Any agent website can call them.
 - **Calls other agents:** the shopper asks any seller's assistant a question. Corner Basket Grocer asks Metro Fresh Wholesale, which asks the farms: a real chain of sites, each hop behind its own consent card.
 - **LLM settings:** the official settings panel (own key, OpenAI-compatible providers, Otari). Default is the free router above.
 - **Optional extras:** NANDA-style agent facts (below). Otari is available as a provider in the settings but is not required by this project.

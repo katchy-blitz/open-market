@@ -323,6 +323,19 @@ await step('a stall owner can delete their stall, after typing its name, and it 
   assert.equal(await page.locator('.mystall:has-text("Hill Farm")').count(), 0);
   await page.click('#drawer-close');
 });
+await step('other agent sites can call the market: its bridge shares list_sellers and compare_sellers (read only)', async () => {
+  const bp = await ctx.newPage();
+  await bp.goto(SHOP + 'bridge/agent-manifest.json');
+  const out = await bp.evaluate(async () => {
+    const m = await import('/bridge/bridge-actions.js'); const reg = {}; m.registerActions({ register: (d) => { reg[d.name] = d; } });
+    const c = await reg.compare_sellers.execute({ wants: [{ query: 'tomatoes', qty: 3, unit: 'kg' }], buyer: 'home' });
+    return { names: Object.keys(reg).sort(), effects: Object.values(reg).map((d) => d.effect), open: Object.values(reg).map((d) => String(d.callerOrigins)), orders: (c.orders || []).length };
+  });
+  await bp.close();
+  assert.deepEqual(out.names, ['compare_sellers', 'list_sellers']);
+  assert.ok(out.effects.every((e) => e === 'read'), 'read only');
+  assert.ok(out.orders >= 1, 'compare returns real baskets');
+});
 await step('NANDA-style agent facts are published and say they are not registered', async () => {
   const f = await (await nfetch(SHOP + '.well-known/agent-facts')).json();
   assert.match(f.agent_name, /^urn:agent:openmarket:/); assert.ok(f.skills.length >= 2); assert.equal(f.signature, null);
