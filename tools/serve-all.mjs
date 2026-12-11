@@ -16,6 +16,7 @@ import { loadDeploy, sellerUrl, shopperUrl, siteFor, RESERVED, SAMPLE_PORTS, FIR
 import { ROLES, parsePriceList, slugify } from '../shared/stall-kit.js';
 import { writeSellerSite } from './seller-site.mjs';
 import { basicRoute, basicMode } from './basic-route.mjs';
+import { restoreStore, queueSave, storeStatus } from './persist.mjs';
 import { cleanup } from './cleanup-old-files.mjs';
 await cleanup(true);
 
@@ -107,6 +108,7 @@ async function migrateLegacy() {
     } catch (err) { console.log('Could not prepare ' + e.id + ': ' + err.message); }
   }
 }
+await restoreStore(LIVE, async (id, d) => { await writeSellerSite({ dir: join(LIVE, id), spec: d.spec, items: d.items, now: Date.now() }); });
 await migrateLegacy();
 
 async function loadStall(id) {
@@ -191,7 +193,7 @@ async function createStall(input) {
 const VERSION = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
 const shopperExtra = async (req, res, p) => {
   if (await basicRoute(req, res, p)) return true;
-  if (p === '/api/health') { json(res, 200, { ok: true, stall_maker: true, version: VERSION, mode: deploy.mode, free_assistant: basicMode() }); return true; }
+  if (p === '/api/health') { json(res, 200, { ok: true, stall_maker: true, version: VERSION, mode: deploy.mode, free_assistant: basicMode(), stall_storage: storeStatus() }); return true; }
   if (p === '/sellers.json' && req.method === 'GET') {
     const base = JSON.parse(await readFile(join(root, 'sites/shopper/sellers.json'), 'utf8'));
     const live = (await readReg()).map(({ id, name, role, base: b, sample, network }) => ({ id, name, role, base: b, sample, network }));
@@ -206,7 +208,7 @@ const shopperExtra = async (req, res, p) => {
       const key = randomBytes(16).toString('hex'); e.key_hash = hashKey(key); await writeFile(REG, JSON.stringify(reg, null, 2));
       return { code: 200, body: { ok: true, id: e.id, name: e.name, url: e.base, owner_key: key } };
     }).catch((err) => ({ code: 500, body: { ok: false, reason: err.message } }));
-    const r = await creating; json(res, r.code, r.body); return true;
+    const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
   }
   const mm = p.match(/^\/api\/stalls\/([a-z0-9-]+)$/);
   if (mm) {
@@ -221,13 +223,13 @@ const shopperExtra = async (req, res, p) => {
         console.log('Deleted stall ' + entry.name);
         return { code: 200, body: { ok: true } };
       }).catch((e) => ({ code: 500, body: { ok: false, reason: 'Could not delete the stall: ' + e.message } }));
-      const r = await creating; json(res, r.code, r.body); return true;
+      const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
     }
     if (req.method === 'PUT') {
       let raw = ''; for await (const c of req) { raw += c; if (raw.length > 200000) { json(res, 413, { ok: false, reason: 'That is too much text.' }); return true; } }
       let input; try { input = JSON.parse(raw); } catch { json(res, 400, { ok: false, reason: 'Could not read the form.' }); return true; }
       creating = creating.then(() => updateStall(entry, data, input)).catch((e) => ({ code: 500, body: { ok: false, reason: 'Could not update the stall: ' + e.message } }));
-      const r = await creating; json(res, r.code, r.body); return true;
+      const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
     }
   }
   if (p === '/api/stalls' && req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, GET, PUT, DELETE', 'Access-Control-Allow-Headers': 'Content-Type, X-Owner-Key' }); res.end(); return true; }
@@ -235,7 +237,7 @@ const shopperExtra = async (req, res, p) => {
     let raw = ''; for await (const c of req) { raw += c; if (raw.length > 100000) { json(res, 413, { ok: false, reason: 'That is too much text.' }); return true; } }
     let input; try { input = JSON.parse(raw); } catch { json(res, 400, { ok: false, reason: 'Could not read the form.' }); return true; }
     creating = creating.then(() => createStall(input)).catch((e) => ({ code: 500, body: { ok: false, reason: 'Could not build the stall: ' + e.message } }));
-    const r = await creating; json(res, r.code, r.body); return true;
+    const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
   }
   return false;
 };

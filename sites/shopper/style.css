@@ -219,3 +219,11 @@ details.danger summary { cursor: pointer; font-weight: 700; color: #9b1c1c; }
 a.visit { display: inline-block; padding: .65em .4em; min-height: 44px; }
 #agent-app summary, .drawer summary { padding-block: .65em; min-height: 44px; box-sizing: border-box; }
 @media (max-width: 600px) { .tierbtn { min-height: 56px; } .drawer-head .icon-btn { min-width: 44px; min-height: 44px; } }
+
+/* Sell here stands out: the brand's orange, so a seller can find it at a glance. Selected, it takes the active green with an orange ring. */
+:root { --orange: #f08a24; --orange-deep: #c2570c; }
+.rail button[data-section="sell"] { background: var(--orange); color: var(--ink); box-shadow: 0 0 0 2px var(--orange); }
+.rail button[data-section="sell"]:hover { background: #ffa04a; color: var(--ink); box-shadow: 0 0 0 2px #ffa04a; }
+.rail button[data-section="sell"][aria-pressed="true"] { background: var(--primary); color: #fff; box-shadow: 0 0 0 3px var(--orange); }
+.rail button[data-section="sell"]:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+body.rail-open .rail button[data-section="sell"] { margin-block: 6px; }

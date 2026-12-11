@@ -39,6 +39,10 @@ Old files from earlier versions are removed automatically when you start the pro
 
 See `DEPLOY.md`. In short: one Node host, a wildcard domain and HTTPS, and two settings (`OPEN_MARKET_DOMAIN`, `OPEN_MARKET_SCHEME`). The market is then `https://your-domain/` and each seller is `https://<seller>.your-domain/`.
 
+## Keeping stalls on a free host
+
+Hosts like Render's free plan forget their files on restart. Set `OPEN_MARKET_STORE_REPO` and `OPEN_MARKET_STORE_TOKEN` (a private GitHub repo and a token limited to it) and stalls made with Sell here are saved there and restored on start. See `DEPLOY.md`. Off by default.
+
 ## Selling and managing stalls
 
 - **Sell here** creates a real stall with one button, from a name, a seller type, and a pasted price list. Wholesalers must set a bulk minimum.
@@ -82,6 +86,7 @@ node tools/new-seller.mjs --name "Hill Farm" --kind farm --offers "tomatoes and 
 
 - `node --test tests/unit.test.mjs`: freshness, comparison, chain rules, official schema rules and the official network checker on every site.
 - With the sites running: `NODE_PATH=$(npm root -g) node tests/e2e.mjs` drives a real browser against the official runtime with a scripted fake AI (tool calls, consent cards, confirmation, Sell here, Manage, delete, accessibility). It also runs against a public-style setup (https and subdomains).
+- `node tests/persist.mjs`: stalls survive a restart that wipes the data folder (uses a pretend GitHub).
 - `node tests/keyless.mjs`: a first-time visitor with no key gets answers from the free assistant.
 
 ## Using a real model with your own key

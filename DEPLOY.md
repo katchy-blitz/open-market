@@ -52,6 +52,23 @@ your-domain, *.your-domain {
    `node vendor/agentify-website/scripts/build_network.mjs --check <site folder>` for the files, and use the competition's own checker page on the public URL.
 7. Open the site in a private window to confirm it works for someone who has never visited.
 
+## Keeping stalls on a host with no disk (Render free plan)
+
+Render's free plan forgets its files on every restart or redeploy. Open Market can save stalls made with Sell here to a **private** GitHub repository and bring them back on start.
+
+1. On GitHub, create a new **Private** repository, for example `open-market-data`. Leave it empty.
+2. Go to GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token. Name it `open-market-data`, choose an expiry after judging ends, set "Only select repositories" to `open-market-data`, and under Permissions > Repository permissions set **Contents** to **Read and write**. Generate it and copy the token once.
+3. In Render, open the service > Environment, and add:
+
+| Setting | Value |
+| --- | --- |
+| `OPEN_MARKET_STORE_REPO` | `your-github-name/open-market-data` |
+| `OPEN_MARKET_STORE_TOKEN` | the token (a secret: only ever put it in Render's settings) |
+
+4. Save. Render redeploys. Then open `/api/health`: it should show `"stall_storage":"on"`.
+
+The repository holds stall data and a one-way hash of each owner key, which is why it must be private. Stalls are saved a few seconds after each change.
+
 ## Free for judges to test
 
 The chat needs no key. The network file sets `publisher_funded: true`, and points at this site's own free endpoint `/basic/v1`, which answers with a built-in rules-based assistant that costs nothing. Judges can also add their own key under the chat's AI model settings.
