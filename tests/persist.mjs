@@ -9,10 +9,11 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-let stored = null, sha = 0, puts = 0;
+let stored = null, sha = 0, puts = 0; const BIG = 1000; // pretend files over 1 KB are 'too big' for the contents answer, like GitHub's 1 MB
 const gh = http.createServer((req, res) => {
   if (req.headers.authorization !== 'Bearer test-token') { res.writeHead(401); res.end('{}'); return; }
-  if (req.method === 'GET') { if (!stored) { res.writeHead(404); res.end('{}'); return; } res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ sha: 's' + sha, content: stored })); return; }
+  if (req.method === 'GET' && req.url.includes('/git/blobs/')) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ sha: 's' + sha, content: stored, encoding: 'base64' })); return; }
+  if (req.method === 'GET') { if (!stored) { res.writeHead(404); res.end('{}'); return; } res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(stored.length > BIG ? { sha: 's' + sha, content: '', encoding: 'none' } : { sha: 's' + sha, content: stored })); return; }
   let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => { const j = JSON.parse(b); if (stored && j.sha !== 's' + sha) { res.writeHead(409); res.end('{}'); return; } stored = j.content; sha++; puts++; res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ content: { sha: 's' + sha } })); });
 });
 await new Promise((r) => gh.listen(0, '127.0.0.1', r));
@@ -54,10 +55,35 @@ await step('an unmet request is kept anonymously and counted', async () => {
   assert.deepEqual(Object.keys(j.items[0]).sort(), ['buyer', 'count', 'last', 'qty', 'query', 'unit'], 'only the anonymous fields are kept');
   assert.ok(await wait(() => puts > before), 'wanted list saved');
 });
+await step('photos, reports, trust facts and the directory are saved and come back', async () => {
+  const B = 'http://127.0.0.1:' + PORT; const jpeg = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(600, 5)]).toString('base64');
+  const call = async (path, method, body, hdr = {}) => { const r = await fetch(B + path, { method, headers: { 'Content-Type': 'application/json', ...hdr }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
+  const add = await call('/api/stalls/persist-farm/photos/tomatoes', 'PUT', { keep: [], add: [jpeg] }, { 'X-Owner-Key': key });
+  assert.equal(add.ok, true, JSON.stringify(add)); assert.match(add.photos[0], /img\/tomatoes-1\.jpg$/);
+  assert.equal((await call('/api/stalls/persist-farm/photos/tomatoes', 'PUT', { keep: [], add: ['data:image/jpeg;base64,AAAA'] }, { 'X-Owner-Key': key })).ok, false, 'a fake photo is refused');
+  assert.equal((await call('/api/stalls/persist-farm/photos/tomatoes', 'PUT', { keep: [], add: [jpeg] })).status, 404, 'no owner key, no upload');
+  const rep = await call('/api/stalls/persist-farm/report', 'POST', { reason: 'fake' }); assert.equal(rep.ok, true);
+  assert.equal((await call('/api/stalls/persist-farm/report', 'POST', { reason: 'nonsense' })).ok, false);
+  const dir = await (await fetch(B + '/api/directory')).json(); const row = dir.sellers.find((x) => x.id === 'persist-farm');
+  assert.ok(row && row.trust.photos === 1 && row.trust.reports === 1 && row.trust.label === 'new', JSON.stringify(row)); assert.ok(dir.sellers.some((x) => x.sample && x.network));
+  assert.ok(list(await sellers()).find((x) => x.id === 'persist-farm').trust, 'the market list carries trust facts');
+  const net = JSON.parse(await (await fetch(B + '/open_market.network.json')).text()); assert.ok(JSON.stringify(net).includes('persist_farm_stall'), 'the market agent network includes the new stall');
+});
+await step('verify needs the admin key', async () => {
+  const B = 'http://127.0.0.1:' + PORT; const r = await fetch(B + '/api/admin/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': 'x' }, body: JSON.stringify({ id: 'persist-farm' }) });
+  assert.equal(r.status, 404, 'off when no admin key is set');
+});
+assert.ok(await wait(() => { const sn = JSON.parse(Buffer.from(stored, 'base64').toString()); return (sn.reports['persist-farm'] || []).length === 1 && sn.data['persist-farm'].items.some((i) => (i.images || []).length); }, 90000), 'photo and report saved');
 await stop(s);
 await step('a restart on an EMPTY folder brings the stall back', async () => {
   s = await start(dir2);
   assert.ok(list(await sellers()).some((x) => x.id === 'persist-farm'), 'stall restored: ' + s.log());
+});
+await step('the photo and report come back, read as a big stored file', async () => {
+  const B = 'http://127.0.0.1:' + PORT; const inv = await (await fetch('http://127.0.0.1:8101/inventory.json')).json();
+  assert.deepEqual(inv.items.find((i) => i.id === 'tomatoes').images, ['img/tomatoes-1.jpg']);
+  assert.equal((await fetch('http://127.0.0.1:8101/img/tomatoes-1.jpg')).status, 200);
+  const row = (await (await fetch(B + '/api/directory')).json()).sellers.find((x) => x.id === 'persist-farm'); assert.equal(row.trust.reports, 1); assert.equal(row.trust.photos, 1);
 });
 await step('the wanted list comes back too', async () => {
   const j = await (await fetch('http://127.0.0.1:' + PORT + '/api/wanted')).json();

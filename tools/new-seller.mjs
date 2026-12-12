@@ -9,6 +9,19 @@ import { resolve } from 'node:path';
 import { writeSellerSite } from './seller-site.mjs';
 import { parsePriceList, slugify, ROLES } from '../shared/stall-kit.js';
 
+if (process.argv.includes('--help') || process.argv.length < 3) {
+  console.log(`Turn a plain price list into a seller website with its own agent.
+
+  node tools/new-seller.mjs --name "Hill Farm" --kind farm --prices examples/hill-farm/prices.txt --out ../hill-farm \
+       --location "12 Market Road, Ikeja, Lagos, Nigeria" --whatsapp +2348000000000 --currency NGN
+
+  --kind      one of: ${Object.keys(ROLES).filter((k) => k !== 'other').join(', ')}
+  --prices    a text file, one item per line, like "Tomatoes 2.40 per kg"
+  --out       the folder to write (put it on any https static host, see docs/TOOLKIT.md)
+  Optional: --offers --description --currency --location --hours --delivery --payment --whatsapp --email
+  See docs/TOOLKIT.md for what you get and how other agents use it.`);
+  process.exit(0);
+}
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 // --file stall.txt: the file made by the "Sell here" form. Lines like "name: Hill Farm" first, then a blank line, then the prices.

@@ -12,10 +12,10 @@
         "marketplace"
       ],
       "sample_queries": [
+        "I run a restaurant and need ingredients for 150 meals next Saturday. Which suppliers can meet it?",
         "Dinner for six: 2 kg salmon, 1 dozen eggs and 3 kg tomatoes",
-        "I run a shop and need 200 kg of tomatoes and 50 kg of potatoes",
         "I need 30 bags of fertilizer and 40 bags of layer feed for my farm",
-        "Does Metro Fresh Wholesale deliver to shops?"
+        "Can Metro Fresh Wholesale supply 100 kg of tomatoes?"
       ]
     }
   ],

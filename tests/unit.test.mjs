@@ -166,3 +166,56 @@ test("Cognizant's own network checker accepts every site", () => {
   const out = execFileSync(process.execPath, [join(root, 'tools/build.mjs')], { encoding: 'utf8' });
   assert.equal((out.match(/checked ok/g) || []).length, 9); assert.doesNotMatch(out, /WARN|ERROR/i);
 });
+
+// ---- v0.10: supply check, photos, trust ----
+import { checkAvailability } from '../shared/price-list.js';
+import { readPhoto, photoFiles } from '../tools/photos.mjs';
+import { trustOf } from '../tools/trust.mjs';
+
+const invFor = (items, suppliers = []) => ({ version: 2, currency: 'USD', last_checkin_at: '2026-12-12T08:00:00Z', demo_now: '2026-12-12T09:00:00Z', seller: { name: 'Test Wholesale', suppliers }, items });
+const fresh = { stock_checked_at: '2026-12-12T07:00:00Z', price_checked_at: '2026-12-12T07:00:00Z' };
+
+test('supply check: yes, partly, no, below minimum, not listed, and suppliers named only when needed', () => {
+  const inv = invFor([
+    { id: 'tom', name: 'Tomatoes', unit: 'kg', price: 2, min_order: 10, qty: 80, ...fresh },
+    { id: 'rice', name: 'Rice', unit: 'bag', price: 30, qty: 0, in_stock: false, ...fresh },
+    { id: 'old', name: 'Onions', unit: 'kg', price: 1, qty: 500, stock_checked_at: '2026-12-01T00:00:00Z', price_checked_at: '2026-12-01T00:00:00Z' },
+  ], [{ name: 'Green Valley Farm', page: 'https://x/' }]);
+  const at = Date.parse('2026-12-12T09:00:00Z');
+  const c = (item, qty) => checkAvailability(inv, { item, qty }, { now: at });
+  assert.equal(c('tomatoes', 50).can_fill, 'yes'); assert.deepEqual(c('tomatoes', 50).ask_suppliers, []);
+  const p = c('tomatoes', 100); assert.equal(p.can_fill, 'partly'); assert.equal(p.shortfall, 20); assert.deepEqual(p.ask_suppliers, ['Green Valley Farm']); assert.match(p.next_step, /Green Valley Farm/);
+  assert.equal(c('tomatoes', 5).can_fill, 'below_minimum');
+  assert.equal(c('rice', 3).can_fill, 'no');
+  assert.equal(c('onions', 10).can_fill, 'unconfirmed');
+  assert.equal(c('saffron', 1).can_fill, 'not_listed');
+});
+
+test('photos: only small real JPEG data URLs pass, and files are written with paths on the item', () => {
+  const jpeg = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400, 1)]).toString('base64');
+  assert.ok(readPhoto(jpeg));
+  assert.equal(readPhoto('data:image/png;base64,AAAA'), null);
+  assert.equal(readPhoto('data:image/jpeg;base64,' + Buffer.alloc(300, 7).toString('base64')), null, 'no JPEG signature');
+  assert.equal(readPhoto('data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(95 * 1024)]).toString('base64')), null, 'too large');
+  const { items, files } = photoFiles([{ id: 'eggs', name: 'Eggs', images: [jpeg, jpeg, jpeg] }, { id: 'nope', name: 'Nope' }], false);
+  assert.deepEqual(items[0].images, ['img/eggs-1.jpg', 'img/eggs-2.jpg']); assert.deepEqual(Object.keys(files).sort(), ['img/eggs-1.jpg', 'img/eggs-2.jpg']); assert.equal(items[1].images, undefined);
+  const s = photoFiles([{ id: 'tomatoes', name: 'Vine tomatoes' }], true); assert.deepEqual(s.items[0].images, ['img/tomatoes.svg']);
+});
+
+test('trust facts: new, active, reported and checked stalls are labelled from facts, not a score', () => {
+  const old = new Date(Date.now() - 40 * 864e5).toISOString(), recent = new Date(Date.now() - 2 * 864e5).toISOString();
+  const data = (hist) => ({ spec: { profile: { location: '1 Road, Town, Nigeria' }, contact: { whatsapp: '+1555' } }, items: [{ images: ['img/a.jpg'] }], history: hist });
+  assert.equal(trustOf({ id: 'a', created: new Date().toISOString() }, data([])).label, 'new');
+  const active = trustOf({ id: 'b', created: old }, data([{ at: old, kind: 'created' }, { at: recent, kind: 'price' }, { at: recent, kind: 'stock' }, { at: recent, kind: 'confirm' }]));
+  assert.equal(active.label, 'active'); assert.equal(active.updates, 3); assert.equal(active.photos, 1); assert.equal(active.address, '1 Road, Town, Nigeria');
+  assert.equal(trustOf({ id: 'c', created: old }, data([{ at: old, kind: 'created' }])).label, 'quiet');
+  assert.equal(trustOf({ id: 'd', created: old, verified: { by: 'Open Market', at: recent } }, data([])).label, 'verified');
+});
+
+test('supply check converts the buyer\'s unit: 200 kg of tomatoes sold in 20 kg crates is 10 crates', () => {
+  const inv = invFor([{ id: 'tom', name: 'Tomatoes', unit: 'crate', pack_size: { amount: 20, unit: 'kg' }, price: 40, min_order: 2, qty: 6, ...fresh }]);
+  const at = Date.parse('2026-12-12T09:00:00Z');
+  const r = checkAvailability(inv, { item: 'tomatoes', qty: 200, unit: 'kg' }, { now: at });
+  assert.equal(r.requested_qty, 10); assert.equal(r.can_fill, 'partly'); assert.equal(r.shortfall, 4); assert.match(r.conversion, /10 crate/);
+  assert.equal(checkAvailability(inv, { item: 'tomatoes', qty: 5, unit: 'dozen' }, { now: at }).can_fill, 'unit_mismatch');
+});

@@ -117,3 +117,19 @@ export function mentionedItems(inv, text) {
   }
   return out.sort((a, b) => b.best - a.best).map((x) => x.item);
 }
+
+// ---- units ----
+const UNIT_ALIASES = { kilo: 'kg', kilos: 'kg', kilogram: 'kg', kilograms: 'kg', kgs: 'kg', tonne: 'ton', tonnes: 'ton', tons: 'ton', crates: 'crate', bags: 'bag', sacks: 'sack', trays: 'tray', cases: 'case', rolls: 'roll', dozens: 'dozen', doz: 'dozen', packs: 'pack', boxes: 'box', bottles: 'bottle', punnets: 'punnet', bunches: 'bunch' };
+const normUnit = (u) => { const x = String(u || '').toLowerCase().trim(); return UNIT_ALIASES[x] || x; };
+
+// The wanted quantity in the seller's own unit, or why it cannot be done.
+export function toItemQty(want, item) {
+  const wu = normUnit(want.unit); const iu = normUnit(item.unit);
+  if (!wu || wu === iu) return { qty: want.qty };
+  if (item.pack_size && normUnit(item.pack_size.unit) === wu) {
+    const packs = Math.ceil(want.qty / item.pack_size.amount);
+    return { qty: packs, note: want.qty + ' ' + wu + ' is ' + packs + ' ' + iu + (packs > 1 ? 's' : '') + ' of ' + item.pack_size.amount + ' ' + wu + '.' };
+  }
+  return { skip: 'Sold per ' + iu + ', you asked in ' + wu + '.' };
+}
+

@@ -72,7 +72,8 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
-      "get_price_list"
+      "get_price_list",
+      "check_availability"
     ]
   }
 }

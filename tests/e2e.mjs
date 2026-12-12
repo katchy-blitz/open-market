@@ -328,6 +328,33 @@ await step('the Wanted board: an item nobody lists is kept anonymously and shown
   await page.click('#drawer-body button:has-text("Back to my stalls")');
   await page.click('#drawer-close');
 });
+await step('a seller adds product photos; buyers see them in the comparison; trust facts show; the market agent network includes the stall', async () => {
+  await openRail('sell');
+  if (await page.locator('#sf-name').count()) await page.click('#drawer-body button:has-text("Back to my stalls")');
+  await page.click('.mystall:has-text("Hill Farm") button:has-text("Manage")');
+  await page.waitForSelector('#mg-items .mgitem', { timeout: 10000 });
+  const first = page.locator('#mg-items .mgitem').first();
+  await first.locator('.ph-file').setInputFiles('/tmp/om-photo.jpg');
+  await first.locator('.ph-row .thumb').first().waitFor({ timeout: 10000 });
+  assert.match(await first.locator('.ph-msg').innerText(), /Photo added/);
+  assert.equal(await first.locator('.ph-row .ph').count(), 1);
+  const stallUrl = (await (await nfetch(SHOP + 'api/directory')).json()).sellers.find((x) => x.id === 'hill-farm').page;
+  const inv = await (await nfetch(stallUrl + 'inventory.json')).json();
+  const withPhoto = inv.items.find((i) => i.images && i.images.length); assert.ok(withPhoto, 'inventory lists the photo'); assert.match(withPhoto.images[0], /^img\/.+\.jpg$/);
+  const img = await nfetch(stallUrl + withPhoto.images[0]); assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/jpeg'); assert.ok((await img.arrayBuffer()).byteLength < 90 * 1024, 'the browser shrank it');
+  await page.click('#drawer-body button:has-text("Back to my stalls")'); await page.click('#drawer-close');
+  // the comparison shows the photo
+  await page.check('input[name=buyer][value=home]'); await page.fill('#want-input', '1 dozen ' + withPhoto.name); await page.click('#btn-compare');
+  await page.waitForSelector('#results table.cmp', { timeout: 15000 });
+  assert.ok(await page.locator('#results table.cmp .thumb img').count() >= 1, 'a photo thumbnail is in the comparison');
+  await page.locator('#results table.cmp .thumb').first().click(); await page.waitForSelector('#photo-dialog[open] img'); await page.keyboard.press('Escape');
+  // trust facts on the stall card
+  const nets = await (await nfetch(SHOP + 'open_market.network.json')).text(); assert.ok(nets.includes('hill_farm_stall'), 'Hill Farm is in the market agent network');
+  const man = await (await nfetch(SHOP + 'agent-manifest.json')).json(); assert.ok(man.allowed_peers.includes(new URL(stallUrl).origin), 'its origin is an allowed peer');
+  const dir = await (await nfetch(SHOP + 'api/directory')).json(); const row = dir.sellers.find((x) => x.id === 'hill-farm'); assert.ok(row && row.trust && row.trust.photos >= 1 && row.shared_tools.includes('check_availability'));
+  const rep = await ctx.request.post(SHOP + 'api/stalls/hill-farm/report', { data: { reason: 'wrong_info' } }); assert.equal((await rep.json()).ok, true);
+  const sellerMan = await (await nfetch(stallUrl + 'agent-manifest.json')).json(); assert.ok(sellerMan.actions.agentTools.includes('check_availability'));
+});
 await step('a stall owner can delete their stall, after typing its name, and it leaves the market', async () => {
   await openRail('sell');
   if (await page.locator('#sf-name').count()) await page.click('#drawer-body button:has-text("Back to my stalls")');

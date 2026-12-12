@@ -1,5 +1,5 @@
 # Open Market on one container. Needs a wildcard domain; see DEPLOY.md.
-FROM node:20-slim
+FROM node:22-slim
 WORKDIR /app
 COPY . .
 ENV OPEN_MARKET_DATA_DIR=/data

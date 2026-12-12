@@ -35,6 +35,9 @@
       "unit": "kg",
       "min_order": 0.5,
       "harvested_at": "2026-12-12T04:00:00.000Z",
+      "images": [
+        "img/salmon.svg"
+      ],
       "in_stock": true,
       "qty": 18,
       "stock_checked_at": "2026-12-12T07:00:00.000Z",
@@ -51,6 +54,9 @@
       "price": 28,
       "unit": "kg",
       "harvested_at": "2026-12-12T04:00:00.000Z",
+      "images": [
+        "img/prawns.svg"
+      ],
       "in_stock": false,
       "qty": 0,
       "stock_checked_at": "2026-12-12T07:00:00.000Z",
@@ -67,6 +73,9 @@
       "unit": "kg",
       "min_order": 0.5,
       "harvested_at": "2026-12-12T04:00:00.000Z",
+      "images": [
+        "img/cod.svg"
+      ],
       "in_stock": true,
       "qty": 25,
       "stock_checked_at": "2026-12-12T07:00:00.000Z",

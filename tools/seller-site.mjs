@@ -1,6 +1,7 @@
 // Writes one complete seller website (page, price list, assistant, bridge, network) into a folder.
 // Used by tools/build.mjs for the samples and by tools/new-seller.mjs for real sellers.
 import { mkdirSync, writeFileSync, copyFileSync, rmSync, cpSync } from 'node:fs';
+import { photoFiles } from './photos.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -28,8 +29,12 @@ export function buildNetwork(dir, name) {
   return (warns.length ? warns.join('\n') + '\n' : '') + 'checked ok';
 }
 
-export async function writeSellerSite({ dir, spec, items, now, demo_now }) {
+export async function writeSellerSite({ dir, spec, items: rawItems, now, demo_now }) {
   const { makeFiles, underscored } = await import('../shared/stall-kit.js');
+  // Photos arrive as data URLs inside the items (that is how they are stored). On the site they are small files under img/.
+  const { items, files: photos } = photoFiles(rawItems, !!spec.sample);
+  rmSync(join(dir, 'img'), { recursive: true, force: true });
+  for (const [name, data] of Object.entries(photos)) { mkdirSync(join(dir, 'img'), { recursive: true }); writeFileSync(join(dir, name), data); }
   const files = makeFiles(spec, items, { now, demo_now, free_router: (await import('./hosts.mjs')).freeRouter() });
   for (const [name, text] of Object.entries(files)) put(join(dir, name), text);
   for (const f of ['index.html', 'script.js', 'site.js', 'site-actions.js', 'stall.css']) copy(join(shared, 'stall-template', f), join(dir, f));

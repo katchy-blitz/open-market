@@ -27,10 +27,17 @@ export async function restoreStore(LIVE, rebuild) {
     if (r.status === 404) { console.log('Stall storage is on and empty.'); return 0; }
     if (!r.ok) throw new Error('GitHub answered ' + r.status);
     const j = await r.json(); sha = j.sha;
-    const snap = JSON.parse(Buffer.from(j.content, 'base64').toString('utf8'));
+    let b64 = j.content;
+    if (!b64 || j.encoding === 'none') { // a file over 1 MB (stalls with photos) comes back without its content: read it as a git blob
+      const b = await fetch(`${API}/repos/${REPO}/git/blobs/${j.sha}`, { headers: hdr() });
+      if (!b.ok) throw new Error('GitHub answered ' + b.status + ' for the stored file');
+      b64 = (await b.json()).content;
+    }
+    const snap = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
     await mkdir(LIVE, { recursive: true });
     await writeFile(join(LIVE, 'registry.json'), JSON.stringify(snap.registry || [], null, 2));
     if (Array.isArray(snap.wanted)) await writeFile(join(LIVE, 'wanted.json'), JSON.stringify(snap.wanted, null, 2));
+    if (snap.reports) await writeFile(join(LIVE, 'reports.json'), JSON.stringify(snap.reports, null, 2));
     let n = 0;
     for (const e of snap.registry || []) {
       const d = (snap.data || {})[e.id]; if (!d) continue;
@@ -46,7 +53,8 @@ async function snapshot(LIVE) {
   const data = {};
   for (const f of await readdir(LIVE).catch(() => [])) if (f.endsWith('.data.json')) data[f.slice(0, -10)] = JSON.parse(await readFile(join(LIVE, f), 'utf8'));
   let wanted = []; try { wanted = JSON.parse(await readFile(join(LIVE, 'wanted.json'), 'utf8')); } catch { /* none */ }
-  return { saved_at: new Date().toISOString(), registry, data, wanted };
+  let reports = {}; try { reports = JSON.parse(await readFile(join(LIVE, 'reports.json'), 'utf8')); } catch { /* none */ }
+  return { saved_at: new Date().toISOString(), registry, data, wanted, reports };
 }
 
 async function put(LIVE) {

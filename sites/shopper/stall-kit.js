@@ -58,6 +58,7 @@ export function makeInventory({ slug, items, now, sample = false, demo_now, fres
       price: it.price, unit: it.unit || undefined,
       min_order: it.min_order || undefined, tiers: it.tiers && it.tiers.length ? it.tiers : undefined,
       harvested_at: it.harvested_at || undefined,
+      images: Array.isArray(it.images) && it.images.length ? it.images.slice(0, 2) : undefined,
       in_stock: it.in_stock !== false, qty: typeof it.qty === 'number' ? it.qty : undefined,
       stock_checked_at: it.stock_checked_at || at, price_checked_at: it.price_checked_at || at,
     })),
@@ -93,8 +94,8 @@ export function makeNetwork(spec) {
   if (suppliers.length) net.link_labels = Object.fromEntries(suppliers.map((s) => [s.network_url, s.name]));
   net.commondefs = { replacement_strings: { site_name: cleanText(spec.name, 60), grounding_rules: grounding, ...(suppliers.length ? { partner_rules: partner } : {}), cruse_rules: CRUSE_RULES } };
   const how = [
-    '- For prices, stock, minimum orders, bulk price breaks, delivery, hours and where to find us, call website_get_price_list. Report availability exactly as it says, including any note that stock or a price is old, and say when stock was last confirmed.',
-    ...suppliers.map((s) => '- If asked about restocking, supply or where our stock comes from, ask ' + s.name + ' with the tool named ' + toolNameFor(s.network_url) + ': one short sentence with the item and the amount. Report its answer as theirs.'),
+    '- For prices, stock, minimums, bulk breaks, delivery and hours, call website_get_price_list. Report availability exactly as it says, with when stock was last confirmed.',
+    '- Asked if we can supply an amount of an item, call website_check_availability with the unit the buyer used. Say yes only if it says yes.' + (suppliers.length ? ' If it says partly, no or not confirmed, say so, then ask ' + suppliers.map((s) => s.name + ' (' + toolNameFor(s.network_url) + ')').join(' or ') + ' for the shortfall in one short sentence (item, amount). Report both answers, theirs as theirs. Ask them too about restocking or where our stock comes from.' : ' Otherwise report what it says.'),
   ];
   const instructions = 'You are the assistant on the {site_name} website, a ' + (ROLE_KIND[spec.role] || 'seller') + ' that sells ' + cleanText(spec.offers || 'goods', 120) + '. You help buyers and other agents see what is available and how fresh that information is.\n{grounding_rules}\nHow to work:\n' + how.join('\n') + '\n' + (suppliers.length ? '{partner_rules}\n' : '') + '{cruse_rules}\n';
   net.tools = [{
@@ -130,7 +131,7 @@ export function makeManifest(spec, freeRouter) {
     theme: { primary: spec.color || '#1c6b3c' },
     linking: { protocol: 'nsdeploy-link/v1', exports: [{ network: net.name, front_man: net.front_man, aliases: [net.name, net.front_man], url: net.name }], imports: [], link_updates: { mode: 'browser-local' } },
     deployment: { mode: 'static', self_contained_runtime: true, browser_mock: false, direct_byok: true, direct_mcp_requires_cors: true, public_mcp_facade: false },
-    actions: { version: 1, module: './site-actions.js', bridge: './bridge/action-bridge.html', agentTools: ['get_price_list'] },
+    actions: { version: 1, module: './site-actions.js', bridge: './bridge/action-bridge.html', agentTools: ['get_price_list', 'check_availability'] },
   };
 }
 

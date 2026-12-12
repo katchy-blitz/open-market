@@ -50,6 +50,9 @@
         }
       ],
       "harvested_at": "2026-12-11T19:00:00.000Z",
+      "images": [
+        "img/salmon-box.svg"
+      ],
       "in_stock": true,
       "qty": 60,
       "stock_checked_at": "2026-12-12T06:00:00.000Z",
@@ -70,6 +73,9 @@
       "unit": "box",
       "min_order": 2,
       "harvested_at": "2026-12-11T19:00:00.000Z",
+      "images": [
+        "img/cod-box.svg"
+      ],
       "in_stock": true,
       "qty": 40,
       "stock_checked_at": "2026-12-12T06:00:00.000Z",
@@ -91,6 +97,9 @@
       "price": 48,
       "unit": "box",
       "min_order": 2,
+      "images": [
+        "img/prawn-box.svg"
+      ],
       "in_stock": false,
       "qty": 0,
       "stock_checked_at": "2026-12-12T06:00:00.000Z",

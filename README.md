@@ -6,7 +6,17 @@ Built for the Open Agentic Web Challenge on Cognizant's official runtime (`vendo
 
 ## Try it with no key
 
-The chat works straight away. The network file declares a **publisher-funded** router, which is the challenge's own setting for "free to test": the site answers chat requests itself through `/basic/v1`, with a built-in rules-based assistant that reads shopping lists, calls the market's tools and reports the results. Visitors who want a full AI model add their own key under **AI model settings** in the chat. The owner can also plug in one funded key on the server (see `DEPLOY.md`).
+The chat works straight away, with a real language model when the site owner has connected one (see `DEPLOY.md`: a free Groq key) and the built-in assistant as the fallback. The network file declares a **publisher-funded** router, which is the challenge's own setting for "free to test": the site answers chat requests itself through `/basic/v1`, with a built-in rules-based assistant that reads shopping lists, calls the market's tools and reports the results. Visitors who want a full AI model add their own key under **AI model settings** in the chat. The owner can also plug in one funded key on the server (see `DEPLOY.md`).
+
+## What is new in 0.10
+
+- **A real model by default.** The site's `/basic/v1` endpoint forwards chat to a language model the owner configures (Groq's free tier works). If that model is busy or over its limit, a second model is tried, then the built-in rules-based assistant, so the chat never fails. The key stays on the server. Open-ended requests ("I run a restaurant and need ingredients for 150 meals") are handled by the model: it works out a shopping list, compares sellers and explains minimums.
+- **Product photos.** Sellers add up to 2 photos per item in Manage. The browser shrinks each to a small JPEG; buyers see a thumbnail in comparisons, in the basket and in their request, and can open it larger. Sample stalls show small illustrations.
+- **Sell here stalls join the agent network.** A new stall is added to the market's own agent network (checked with the official checker) so the assistant can ask it questions, still behind the visitor's consent card.
+- **Supply check between agents.** Each seller shares `check_availability`: "can you supply 200 kg of tomatoes?" answers yes, partly (and how much is short), no, not confirmed, below the minimum or not listed, converting kg to crates or bags. When it cannot fill the order alone, the seller's agent asks its own suppliers for the rest.
+- **Trust facts, not a score.** Stalls made with Sell here show how long they have been listed, how often prices and stock were updated, their address and contact, photos, and anonymous buyer reports (three different buyers flag a stall for everyone). The site owner can mark a stall "Checked by Open Market" by hand. Open Market cannot verify identities and says so.
+- **A directory for agents.** `/api/directory` lists every seller with its agent files, shared tools and trust facts.
+- **A toolkit for developers.** See `docs/TOOLKIT.md`.
 
 ## The distribution chain
 
@@ -27,7 +37,7 @@ The market page groups stalls by these tiers. Sample stalls are labelled **Sampl
 
 ## Run it on your computer
 
-1. Install Node 20 or newer (nodejs.org).
+1. Install Node 22 or newer (nodejs.org).
 2. Double-click `Start Open Market.bat` (Windows) or run `./start-open-market.sh`. Or: `node tools/build.mjs` then `node tools/serve-all.mjs`.
 3. Open http://127.0.0.1:8080/ (use `127.0.0.1`, not `localhost`, for the market).
 
@@ -89,6 +99,8 @@ node tools/new-seller.mjs --name "Hill Farm" --kind farm --offers "tomatoes and 
 - With the sites running: `NODE_PATH=$(npm root -g) node tests/e2e.mjs` drives a real browser against the official runtime with a scripted fake AI (tool calls, consent cards, confirmation, Sell here, Manage, delete, accessibility). It also runs against a public-style setup (https and subdomains).
 - `node tests/persist.mjs`: stalls survive a restart that wipes the data folder (uses a pretend GitHub).
 - `node tests/keyless.mjs`: a first-time visitor with no key gets answers from the free assistant.
+- `node tests/model-route.mjs`: the chat endpoint with a real model behind it (a pretend Groq): it answers, falls back to a second model, then to the built-in assistant, and never leaks the key.
+- `NODE_PATH=$(npm root -g) node tests/shots.mjs` (with the server running): takes the project-page screenshots into `screenshots-final/`.
 
 ## Using a real model with your own key
 
@@ -96,7 +108,9 @@ Open the chat's **AI model settings**, pick a provider (for example Groq: addres
 
 ## Honest limits
 
-- The free assistant is rules-based. It handles shopping lists and questions that name a seller; open-ended conversation needs a real model.
+- Without a configured model the free assistant is rules-based: it handles shopping lists and questions that name a seller. Open-ended conversation needs a real model (the owner's key or the visitor's own).
+- Stall addresses are asked for, not verified. Trust facts are facts a buyer can weigh, not a guarantee.
+- Photos are stored with the stall in the private data repository, so each stall is limited to 24 photos.
 - Stalls and accounts created through the site are stored by the server (stalls) or in the browser (profiles, history). There are no passwords.
 - Tested on one machine with a private domain; not yet on a real public host.
 

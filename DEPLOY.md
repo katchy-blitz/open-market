@@ -4,7 +4,7 @@ Open Market is one small Node program that serves every site: the market at `htt
 
 So you need three things:
 
-1. A host that runs Node 20 or newer all the time (not a static host).
+1. A host that runs Node 22 or newer all the time (not a static host).
 2. A domain you control, with a **wildcard** DNS record (`*.your-domain` as well as `your-domain`).
 3. HTTPS that covers the wildcard.
 
@@ -90,3 +90,41 @@ This was tested end to end with a private test domain and a self-signed certific
 
 
 The private data repo now also holds `wanted.json` (the anonymous Buyers-are-asking-for list) next to `stalls.json`. Nothing to set up: it uses the same two settings.
+
+
+## Node version on Render
+
+Open Market needs **Node 22 or newer**. On Render:
+
+1. Open your service > **Environment** and add a variable `NODE_VERSION` with the value `22` (any 22.x works). Save; Render redeploys.
+2. To check it: open the service > **Logs** and look near the top of the latest deploy for a line like `Using Node.js version 22.x.x`. The first lines of a deploy also show the build command running.
+3. The repository also says `"engines": {"node": ">=22"}` in `package.json`, which Render reads when `NODE_VERSION` is not set. Setting the variable is the safer choice.
+
+
+## Connect a free real model (Groq)
+
+The chat answers open-ended questions when you give the server a model. Groq has a free tier.
+
+1. Make a free account at https://console.groq.com and create an API key (it starts with `gsk_`). Keep it secret.
+2. In Render, open your service > **Environment** and add:
+
+| Name | Value |
+| --- | --- |
+| `OPEN_MARKET_LLM_UPSTREAM` | `https://api.groq.com/openai/v1` |
+| `OPEN_MARKET_LLM_KEY` | your Groq key |
+| `OPEN_MARKET_LLM_MODEL` | `llama-3.3-70b-versatile` (or any tool-calling model listed in your Groq console) |
+| `OPEN_MARKET_LLM_FALLBACK_MODEL` | `llama-3.1-8b-instant` (a smaller model with its own free allowance, used when the first is busy) |
+| `OPEN_MARKET_LLM_PER_HOUR` | `40` (messages per visitor per hour; beyond that the built-in assistant answers) |
+
+3. Save. Render redeploys. Open `/api/health`: `free_assistant` should say `upstream`, and `assistant_use` counts how often the model, the fallback model and the built-in assistant answered.
+4. If the free limits are reached, the chat does not fail: the second model, then the built-in assistant, answers. Model names change over time; if Groq says a name is unknown, pick a current tool-calling model from its console.
+
+## Marking a stall "Checked by Open Market" (optional)
+
+Set `OPEN_MARKET_ADMIN_KEY` to a long secret in Render. Then, from any computer with PowerShell, after you have checked a seller yourself (called them, seen their shop):
+
+```
+Invoke-RestMethod -Method Post -Uri https://openmarket.dpdns.org/api/admin/verify -Headers @{ "X-Admin-Key" = "YOUR-ADMIN-KEY" } -ContentType "application/json" -Body '{"id":"the-stall-name","note":"Called and visited"}'
+```
+
+Use `"verified":false` in the body to remove the mark. Without the variable, the endpoint does not exist.

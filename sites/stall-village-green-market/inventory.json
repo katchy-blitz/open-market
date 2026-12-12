@@ -44,6 +44,9 @@
       "price": 6.9,
       "unit": "bag",
       "min_order": 1,
+      "images": [
+        "img/rice.svg"
+      ],
       "in_stock": true,
       "qty": 80,
       "stock_checked_at": "2026-12-12T05:00:00.000Z",
@@ -60,6 +63,9 @@
       "unit": "kg",
       "min_order": 0.5,
       "harvested_at": "2026-12-11T03:00:00.000Z",
+      "images": [
+        "img/tomatoes.svg"
+      ],
       "in_stock": true,
       "qty": 45,
       "stock_checked_at": "2026-12-12T05:00:00.000Z",
@@ -75,6 +81,9 @@
       "price": 5.1,
       "unit": "dozen",
       "min_order": 1,
+      "images": [
+        "img/eggs.svg"
+      ],
       "in_stock": true,
       "qty": 60,
       "stock_checked_at": "2026-12-12T05:00:00.000Z",
@@ -90,6 +99,9 @@
       "price": 1.7,
       "unit": "kg",
       "min_order": 1,
+      "images": [
+        "img/potatoes.svg"
+      ],
       "in_stock": true,
       "qty": 90,
       "stock_checked_at": "2026-12-12T05:00:00.000Z",
@@ -106,6 +118,9 @@
       "price": 1.6,
       "unit": "kg",
       "min_order": 1,
+      "images": [
+        "img/onions.svg"
+      ],
       "in_stock": true,
       "qty": 70,
       "stock_checked_at": "2026-12-10T17:00:00.000Z",
@@ -121,6 +136,9 @@
       "price": 4.2,
       "unit": "punnet",
       "min_order": 1,
+      "images": [
+        "img/strawberries.svg"
+      ],
       "in_stock": true,
       "qty": 30,
       "stock_checked_at": "2026-12-12T05:00:00.000Z",

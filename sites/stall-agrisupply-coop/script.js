@@ -1,6 +1,6 @@
 // The seller's page. It shows the price list, lets the seller confirm today's stock, and exports one page
 // object (App.page) that the assistant's actions call, so the buttons and the assistant follow the same rules.
-import { describePriceList } from './price-list.js';
+import { describePriceList, checkAvailability } from './price-list.js';
 import { evaluateItem, nowFor, cleanText, validateInventory } from './freshness.js';
 import { loadPrefs, formatMoney } from './prefs.js';
 import { openDisplaySettings } from './display-settings.js';
@@ -21,6 +21,11 @@ export class StallPage {
   /** The live price list, exactly what other agents get from this seller's bridge. */
   priceList(args = {}) {
     return describePriceList(this.inv, { query: args.query, qty: args.qty, now: nowFor(this.inv), pageUrl: this.pageUrl });
+  }
+
+  /** Whether this seller can supply an amount of one item now. Same answer other agents get from the bridge. */
+  check(args = {}) {
+    return checkAvailability(this.inv, { item: args.item, qty: args.qty, unit: args.unit }, { now: nowFor(this.inv), pageUrl: this.pageUrl });
   }
 
   /** Apply the seller's confirmation: every item gets a fresh check time. Returns the new inventory. */
@@ -51,6 +56,12 @@ export class App {
     return el('span', { className: 'badge bad', textContent: 'Sold out' });
   }
 
+  static showPhoto(url, label) {
+    let d = document.querySelector('#photo-dialog');
+    if (!d) { d = el('dialog', { id: 'photo-dialog', className: 'photo-dialog' }); d.setAttribute('aria-label', 'Photo'); d.innerHTML = '<img alt=""><p></p><form method="dialog"><button>Close</button></form>'; d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); document.body.append(d); }
+    const im = d.querySelector('img'); im.src = url; im.alt = label; d.querySelector('p').textContent = label; if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+
   static renderList() {
     const inv = App.page.inv; const now = nowFor(inv);
     const tbl = el('table', { className: 'items' });
@@ -62,7 +73,8 @@ export class App {
       for (const t of it.tiers || []) price.append(el('div', { className: 'hint', textContent: App.money(t.price) + ' from ' + t.min_qty + (it.unit ? ' ' + cleanText(it.unit, 15) : '') }));
       if (ev.price_status !== 'current') price.append(el('div', { className: 'hint warnline', textContent: 'Price may have changed' }));
       const conf = el('td', { className: 'hint', textContent: 'Stock ' + ev.stock_age + ', price ' + ev.price_age + (ev.harvested ? '. Harvested ' + ev.harvested : '') });
-      body.append(el('tr', {}, el('td', { textContent: cleanText(it.name, 60) }), price, el('td', { textContent: it.min_order ? it.min_order + ' ' + (it.unit || '') : '-' }), el('td', {}, App.badge(ev, it)), conf));
+      const nameCell = el('td', {}); for (const u of (it.images || []).slice(0, 1)) { const b = el('button', { className: 'thumb', type: 'button' }); b.setAttribute('aria-label', 'View photo: ' + cleanText(it.name, 60)); const im = el('img', { alt: '', loading: 'lazy', width: 44, height: 44, src: new URL(u, location.href).href }); b.append(im); b.addEventListener('click', () => App.showPhoto(im.src, cleanText(it.name, 60))); nameCell.append(b); } nameCell.append(cleanText(it.name, 60));
+      body.append(el('tr', {}, nameCell, price, el('td', { textContent: it.min_order ? it.min_order + ' ' + (it.unit || '') : '-' }), el('td', {}, App.badge(ev, it)), conf));
     }
     tbl.append(body);
     $('#tab-list').replaceChildren(tbl);

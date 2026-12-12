@@ -1,6 +1,6 @@
 {
   "name": "open-market",
-  "version": "0.9.4",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "Open Market: a farm-to-shelf market where every seller is its own agentic website, built on Cognizant's Open Agentic Web runtime.",
@@ -14,6 +14,6 @@
     "new-seller": "node tools/new-seller.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

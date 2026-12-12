@@ -1,13 +1,15 @@
 // Generates every sample site from the shared code and the official Cognizant kit, then runs the kit's own
 // network builder on each one (it writes the .network.json, the action bridge and the discovery files, and checks them).
 // Run:  node tools/build.mjs
+import './node-check.mjs';
 import { mkdirSync, writeFileSync, copyFileSync, readdirSync, readFileSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { addKit, buildNetwork, writeSellerSite } from './seller-site.mjs';
 import { STALLS, DEMO_NOW } from './sample-stalls.mjs';
-import { loadDeploy, sellerUrl, shopperUrl } from './hosts.mjs';
+import { loadDeploy, sellerUrl } from './hosts.mjs';
+import { buildShopper } from './shopper-site.mjs';
 import { cleanup } from './cleanup-old-files.mjs';
 await cleanup(true);
 
@@ -46,52 +48,8 @@ for (const s of STALLS) {
 
 // ---- the shopper ----
 {
-  const dir = site('shopper');
   const sellers = STALLS.map((s) => ({ id: s.slug, name: s.spec.name, role: s.spec.role, base: baseOf(s), sample: true, network: networkOf(s) }));
-  put(join(dir, 'sellers.json'), JSON.stringify(sellers, null, 2));
-  const grounding = GROUNDING_RULES.replace(/TODO: list what this site cannot do[^\r\n]*/, 'Open Market keeps the supply chain: households buy from retailers, or from a wholesaler only above its bulk minimum; shops buy from wholesalers; wholesalers buy from farms and fisheries; farms buy inputs from suppliers. Never suggest buying around it. It cannot take payment, deliver or place an order: a request is a message the buyer sends to the seller, who confirms by replying.').replace(/website_<read_action>/g, 'website_list_sellers');
-  const partner = PARTNER_RULES.replace(/website_<read_action>/g, 'website_list_sellers');
-  const tools = sellers.map((s) => s.network);
-  const how = [
-    '- To find who sells what or to price a shopping list, call website_compare_sellers with each item, amount and unit the buyer gave. Report what it says about freshness: only items marked available are firm. If a seller was skipped because of a minimum, say it sells in bulk only.',
-    '- To prepare an order, call website_prepare_order for one seller. Tell the buyer to press the send button under "Your requests" on the page.',
-    '- Ask a seller\'s own assistant only what a price list cannot answer, such as delivery terms or where it sources its stock: ' + sellers.map((s) => toolNameFor(s.network)).join(', ') + '.',
-  ];
-  const net = {
-    metadata: {
-      description: 'Open Market compares farms, fisheries, suppliers, wholesalers and retailers for you, checks how fresh each price is, and prepares order requests.',
-      sample_queries: ['Dinner for six: 2 kg salmon, 1 dozen eggs and 3 kg tomatoes', 'I run a shop and need 200 kg of tomatoes and 50 kg of potatoes', 'I need 30 bags of fertilizer and 40 bags of layer feed for my farm', 'Does Metro Fresh Wholesale deliver to shops?'],
-    },
-    llm_config: { model_name: 'alibaba/qwen3.8-flash' }, max_steps: 12, cruse: { version: 1 },
-    link_labels: Object.fromEntries(sellers.map((s) => [s.network, s.name])),
-    commondefs: { replacement_strings: { site_name: 'Open Market', grounding_rules: grounding, partner_rules: partner, cruse_rules: CRUSE_RULES } },
-    tools: [{
-      name: 'market_concierge',
-      function: { description: 'Finds the best seller for a shopping list across the market, prepares order requests, and answers questions about the sellers.', parameters: { type: 'object', properties: { request: { type: 'string', description: 'The request in plain language.' } }, required: ['request'] } },
-      instructions: 'You are the assistant on the Open Market website, a market of farms, fisheries, farm-supply sellers, wholesalers and retailers that each run their own site. You help households, shops and kitchens, and farms find who has what, compare, and prepare order requests.\n{grounding_rules}\nHow to work:\n' + how.join('\n') + '\n{partner_rules}\n{cruse_rules}\n',
-      tools,
-    }],
-  };
-  put(join(dir, 'open_market.hocon'), '# Open Market assistant. Source of open_market.network.json (JSON is valid in the runtime\'s HOCON subset).\n' + JSON.stringify(net, null, 2) + '\n');
-  const manifest = {
-    brand: 'Open Market Assistant',
-    networks: [{ name: 'open_market', front_man: 'market_concierge', hocon: './open_market.network.json', description: net.metadata.description, tags: ['agentified-website', 'open-market', 'marketplace'], sample_queries: net.metadata.sample_queries }],
-    llm_router: { base_url: shopperUrl(deploy) + 'basic/v1', mock: false, publisher_funded: true, byok_router: 'https://api.otari.ai/api/v1' },
-    allowed_peers: [...new Set(sellers.map((s) => new URL(s.network).origin))],
-    peer_policy: { mode: 'closed', deny_origins: [], note: 'Calls only the seller sites in allowed_peers, after the visitor agrees, plus page-local actions.' },
-    agent_mcp: { protocol: 'nsdeploy-agent-mcp/v1', network: 'open_market', front_man: 'market_concierge', available: false, reason: 'This is a static bundle; a public MCP facade requires an application host.' },
-    theme: { primary: '#1c6b3c' },
-    linking: { protocol: 'nsdeploy-link/v1', exports: [{ network: 'open_market', front_man: 'market_concierge', aliases: ['open_market', 'market_concierge'], url: 'open_market' }], imports: [], link_updates: { mode: 'browser-local' } },
-    deployment: { mode: 'static', self_contained_runtime: true, browser_mock: false, direct_byok: true, direct_mcp_requires_cors: true, public_mcp_facade: false },
-    actions: { version: 1, module: './site-actions.js', bridge: './bridge/action-bridge.html', agentTools: ['list_sellers', 'compare_sellers', 'prepare_order'] },
-  };
-  put(join(dir, 'agent-manifest.json'), JSON.stringify(manifest, null, 2));
-  put(join(dir, 'links.json'), JSON.stringify({ version: 1, networks: { open_market: {} } }, null, 2));
-  const { makeAgentFacts, MARKET_SKILLS } = await import('../shared/agent-facts.js');
-  put(join(dir, '.well-known/agent-facts'), JSON.stringify(makeAgentFacts({ slug: 'market', name: 'Open Market', description: net.metadata.description, base: shopperUrl(deploy), network: 'open_market', skills: MARKET_SKILLS, kind: 'market' }), null, 2));
-  for (const f of ['freshness.js', 'prefs.js', 'market-core.js', 'wants.js', 'theme.css', 'stall-kit.js', 'agent-facts.js', 'rules.generated.js']) copy(join(shared, f), join(dir, f));
-  copy(join(shared, 'market-bridge-actions.js'), join(dir, 'bridge/bridge-actions.js'));
-  addKit(dir);
-  log.push('shopper: ' + buildNetwork(dir, 'open_market'));
+  const r = await buildShopper({ deploy, sellers });
+  log.push('shopper: ' + r.result);
 }
 console.log(log.join('\n'));

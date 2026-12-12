@@ -46,6 +46,9 @@
           "price": 31
         }
       ],
+      "images": [
+        "img/npk-fertilizer.svg"
+      ],
       "in_stock": true,
       "qty": 400,
       "stock_checked_at": "2026-12-12T01:00:00.000Z",
@@ -69,6 +72,9 @@
           "price": 15.5
         }
       ],
+      "images": [
+        "img/layer-feed.svg"
+      ],
       "in_stock": true,
       "qty": 220,
       "stock_checked_at": "2026-12-12T01:00:00.000Z",
@@ -85,6 +91,9 @@
       "price": 14,
       "unit": "tray",
       "min_order": 1,
+      "images": [
+        "img/tomato-seedlings.svg"
+      ],
       "in_stock": true,
       "qty": 90,
       "stock_checked_at": "2026-12-12T01:00:00.000Z",
@@ -101,6 +110,9 @@
       "price": 65,
       "unit": "roll",
       "min_order": 1,
+      "images": [
+        "img/drip-tape.svg"
+      ],
       "in_stock": true,
       "qty": 12,
       "stock_checked_at": "2026-12-12T01:00:00.000Z",
@@ -115,6 +127,9 @@
       "category": "supplies",
       "price": 90,
       "unit": "ton",
+      "images": [
+        "img/compost.svg"
+      ],
       "in_stock": false,
       "qty": 0,
       "stock_checked_at": "2026-12-12T01:00:00.000Z",

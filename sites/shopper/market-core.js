@@ -1,7 +1,7 @@
 // The shopper's comparison logic. It is plain code with no page in it, so the page, the assistant's actions
 // and the tests all call the same thing. Everything it knows about a seller comes from that seller's public
 // inventory.json, read fresh each time.
-import { evaluateItem, matchItems, nowFor, cleanText, validateInventory, unitPriceFor, ageText } from './freshness.js';
+import { evaluateItem, matchItems, nowFor, cleanText, validateInventory, unitPriceFor, ageText, toItemQty } from './freshness.js';
 import { formatMoney } from './prefs.js';
 
 // The distribution chain. Producers sell to wholesalers, wholesalers sell in bulk to shops and kitchens, retailers sell to
@@ -15,6 +15,8 @@ export const BUYER_ROLES = {
   any: null,
 };
 export const BUYER_LABEL = { home: 'Buying food for home', shop: 'Stocking a shop or kitchen', wholesaler: 'Buying to resell in bulk', farm: 'Buying for my farm' };
+// How a stall made with Sell here is described. Sample stalls have no trust facts. Open Market does not score sellers: these are facts and a plain label.
+export const TRUST_TEXT = { verified: 'Checked by Open Market', active: 'Active seller', new: 'New seller, not checked', quiet: 'Not updated lately', reported: 'Reported by buyers' };
 export const ROLE_PLURAL = { farm: 'farms', fishery: 'fisheries', input_supplier: 'farm suppliers', wholesaler: 'wholesalers', retailer: 'retailers' };
 
 // Why an item is below the minimum, in words a buyer understands. Wholesalers sell in bulk only.
@@ -26,19 +28,7 @@ export function minimumText(role, item) {
 const RANK = { available_current: 0, available_stale: 1, unconfirmed: 2 };
 const rankOf = (ev) => (ev.availability === 'available' ? (ev.price_status === 'current' ? RANK.available_current : RANK.available_stale) : ev.availability === 'unconfirmed' ? RANK.unconfirmed : 9);
 
-const UNIT_ALIASES = { kilo: 'kg', kilos: 'kg', kilogram: 'kg', kilograms: 'kg', kgs: 'kg', tonne: 'ton', tonnes: 'ton', tons: 'ton', crates: 'crate', bags: 'bag', sacks: 'sack', trays: 'tray', cases: 'case', rolls: 'roll', dozens: 'dozen', doz: 'dozen', packs: 'pack', boxes: 'box', bottles: 'bottle', punnets: 'punnet', bunches: 'bunch' };
-const normUnit = (u) => { const x = String(u || '').toLowerCase().trim(); return UNIT_ALIASES[x] || x; };
-
-// The wanted quantity in the seller's own unit, or why it cannot be done.
-export function toItemQty(want, item) {
-  const wu = normUnit(want.unit); const iu = normUnit(item.unit);
-  if (!wu || wu === iu) return { qty: want.qty };
-  if (item.pack_size && normUnit(item.pack_size.unit) === wu) {
-    const packs = Math.ceil(want.qty / item.pack_size.amount);
-    return { qty: packs, note: want.qty + ' ' + wu + ' is ' + packs + ' ' + iu + (packs > 1 ? 's' : '') + ' of ' + item.pack_size.amount + ' ' + wu + '.' };
-  }
-  return { skip: 'Sold per ' + iu + ', you asked in ' + wu + '.' };
-}
+export { toItemQty };
 
 export function handoff(channel, contact, subject, message) {
   const c = contact || {};
@@ -67,7 +57,7 @@ export function createMarket({ sellers, fetchJson, clock = { offset: 0 }, overri
     const ov = overrides[entry.id] || {};
     for (const it of inv.items) if (ov[it.id] === 'sold_out') { it.in_stock = false; it.qty = 0; it.stock_checked_at = new Date(now).toISOString(); }
     const s = inv.seller || {};
-    const out = { id: entry.id, name: cleanText(s.name || entry.name, 60), role: s.role || entry.role, inv, now, currency: inv.currency || 'USD', sample: !!inv.sample, contact: s.contact || {}, profile: s.profile || {} };
+    const out = { id: entry.id, base: entry.base, trust: entry.trust || null, name: cleanText(s.name || entry.name, 60), role: s.role || entry.role, inv, now, currency: inv.currency || 'USD', sample: !!inv.sample, contact: s.contact || {}, profile: s.profile || {} };
     if (onSeller) onSeller({ id: out.id, name: out.name, role: out.role, sample: out.sample, items: inv.items.length, unconfirmed: inv.items.filter((it) => evaluateItem(it, inv, now).availability === 'unconfirmed').length, checkin: ageText(now - Date.parse(inv.last_checkin_at || '')) });
     return out;
   }
@@ -83,14 +73,15 @@ export function createMarket({ sellers, fetchJson, clock = { offset: 0 }, overri
     return out;
   }
 
-  const lineView = (it, ev, qty, cur, extraNote) => {
-    const up = unitPriceFor(it, qty);
-    return { item_id: it.id, item: cleanText(it.name, 60), qty, unit: cleanText(it.unit || '', 15), unit_price: up, unit_price_text: money(up, cur) + (it.unit ? ' per ' + cleanText(it.unit, 15) : ''), line_total: up * qty, line_total_text: money(up * qty, cur), price_break_applied: up < it.price, availability: ev.availability, price_status: ev.price_status, stock_confirmed: ev.stock_age, price_confirmed: ev.price_age, harvested: ev.harvested, note: [extraNote, ev.note].filter(Boolean).join(' ') };
+  const photosOf = (it, base) => (Array.isArray(it.images) ? it.images : []).slice(0, 2).map((x) => { try { return new URL(x, base).href; } catch { return ''; } }).filter(Boolean);
+  const lineView = (it, ev, qty, cur, extraNote, base) => {
+    const up = unitPriceFor(it, qty); const ph = photosOf(it, base);
+    return { ...(ph.length ? { image: ph[0], images: ph } : {}), item_id: it.id, item: cleanText(it.name, 60), qty, unit: cleanText(it.unit || '', 15), unit_price: up, unit_price_text: money(up, cur) + (it.unit ? ' per ' + cleanText(it.unit, 15) : ''), line_total: up * qty, line_total_text: money(up * qty, cur), price_break_applied: up < it.price, availability: ev.availability, price_status: ev.price_status, stock_confirmed: ev.stock_age, price_confirmed: ev.price_age, harvested: ev.harvested, note: [extraNote, ev.note].filter(Boolean).join(' ') };
   };
 
   async function listSellers() {
     const all = await allSellers('any');
-    return all.map((s) => s.error ? { seller_id: s.id, name: s.name, error: s.error } : { seller_id: s.id, name: s.name, kind: s.role, sample: s.sample, location: cleanText(s.profile.location, 80), stock_last_confirmed: ageText(s.now - Date.parse(s.inv.last_checkin_at || '')) });
+    return all.map((s) => s.error ? { seller_id: s.id, name: s.name, error: s.error } : { seller_id: s.id, name: s.name, kind: s.role, sample: s.sample, location: cleanText(s.profile.location, 80), ...(s.trust ? { trust: TRUST_TEXT[s.trust.label], trust_facts: { listed_days: s.trust.listed_days, updates: s.trust.updates, days_since_update: s.trust.days_since_update, photos: s.trust.photos, buyer_reports: s.trust.reports, checked_by_open_market: !!s.trust.verified } } : {}), stock_last_confirmed: ageText(s.now - Date.parse(s.inv.last_checkin_at || '')) });
   }
 
   async function compare(rawWants, buyerArg) {
@@ -113,16 +104,16 @@ export function createMarket({ sellers, fetchJson, clock = { offset: 0 }, overri
         cands.push({ s, m, ev, conv, total: unitPriceFor(m, conv.qty) * conv.qty });
       }
       cands.sort((a, b) => rankOf(a.ev) - rankOf(b.ev) || a.total - b.total);
-      byItem.push({ want: w.query, qty: w.qty, unit: w.unit, sellers_with_item: cands.length, options: cands.slice(0, 6).map((c, i) => ({ seller_id: c.s.id, seller: c.s.name, kind: c.s.role, sample: c.s.sample, item: cleanText(c.m.name, 60), best: i === 0, ...(({ qty, unit_price_text, line_total_text, line_total, availability, price_status, stock_confirmed, note }) => ({ qty, unit: cleanText(c.m.unit || '', 15), unit_price_text, line_total_text, line_total, availability, price_status, stock_confirmed, note }))(lineView(c.m, c.ev, c.conv.qty, c.s.currency, c.conv.note)) })), not_offered: skipped.filter((x) => x.want === w.query).map((x) => ({ seller: x.seller, reason: x.reason })).slice(0, 6) });
+      byItem.push({ want: w.query, qty: w.qty, unit: w.unit, sellers_with_item: cands.length, options: cands.slice(0, 6).map((c, i) => ({ seller_id: c.s.id, seller: c.s.name, kind: c.s.role, sample: c.s.sample, ...(c.s.trust ? { trust_label: c.s.trust.label } : {}), item: cleanText(c.m.name, 60), best: i === 0, ...(({ image, images, qty, unit_price_text, line_total_text, line_total, availability, price_status, stock_confirmed, note }) => ({ ...(image ? { image, images } : {}), qty, unit: cleanText(c.m.unit || '', 15), unit_price_text, line_total_text, line_total, availability, price_status, stock_confirmed, note }))(lineView(c.m, c.ev, c.conv.qty, c.s.currency, c.conv.note, c.s.base)) })), not_offered: skipped.filter((x) => x.want === w.query).map((x) => ({ seller: x.seller, reason: x.reason })).slice(0, 6) });
       if (!cands.length) { notFound.push(w.query); continue; }
       const best = cands[0];
       for (const c of cands.slice(1)) if (c.total < best.total && rankOf(c.ev) > rankOf(best.ev)) skipped.push({ want: w.query, seller: c.s.name, reason: 'Cheaper (' + money(c.total, c.s.currency) + ' total) but ' + (c.ev.availability === 'unconfirmed' ? 'stock is not confirmed recently' : 'its price may have changed') + '.' });
-      picks.push({ want: w.query, seller_id: best.s.id, seller: best.s.name, kind: best.s.role, sample: best.s.sample, currency: best.s.currency, ...lineView(best.m, best.ev, best.conv.qty, best.s.currency, best.conv.note) });
+      picks.push({ want: w.query, seller_id: best.s.id, seller: best.s.name, kind: best.s.role, sample: best.s.sample, ...(best.s.trust ? { trust_label: best.s.trust.label } : {}), currency: best.s.currency, ...lineView(best.m, best.ev, best.conv.qty, best.s.currency, best.conv.note, best.s.base) });
     }
     const orders = [];
     for (const p of picks) {
       let o = orders.find((x) => x.seller_id === p.seller_id);
-      if (!o) { o = { seller_id: p.seller_id, seller: p.seller, kind: p.kind, sample: p.sample, currency: p.currency, lines: [], total: 0 }; orders.push(o); }
+      if (!o) { o = { seller_id: p.seller_id, seller: p.seller, kind: p.kind, sample: p.sample, ...(p.trust_label ? { trust_label: p.trust_label } : {}), currency: p.currency, lines: [], total: 0 }; orders.push(o); }
       o.lines.push(p); o.total += p.line_total;
     }
     for (const o of orders) o.total_text = money(o.total, o.currency);
@@ -157,7 +148,7 @@ export function createMarket({ sellers, fetchJson, clock = { offset: 0 }, overri
       if (ev.availability === 'unconfirmed') flags.push(it.name + ': stock last confirmed ' + ev.stock_age + '. The seller will confirm.');
       else if (ev.price_status !== 'current') flags.push(it.name + ': price last confirmed ' + ev.price_age + ' and may have changed.');
       const up = unitPriceFor(it, qty);
-      lines.push({ id: it.id, name: cleanText(it.name, 60), qty, unit: cleanText(it.unit || '', 15), price: up, line_total: up * qty, price_text: money(up, s.currency), total_text: money(up * qty, s.currency) });
+      lines.push({ ...(photosOf(it, s.base)[0] ? { image: photosOf(it, s.base)[0] } : {}), id: it.id, name: cleanText(it.name, 60), qty, unit: cleanText(it.unit || '', 15), price: up, line_total: up * qty, price_text: money(up, s.currency), total_text: money(up * qty, s.currency) });
       total += up * qty;
     }
     if (problems.length || !lines.length) return { ok: false, reason: problems.join(' ') || 'Nothing to order.' };

@@ -17,6 +17,26 @@ class SiteActions {
       },
       execute: SiteActions.priceList,
     });
+    actions.register({
+      name: "check_availability",
+      description: "Check whether this seller can supply a given amount of one item right now. Says yes, partly (and how much is short), no, not confirmed recently, below the minimum order, or not listed, with the price and total. When the seller cannot fill it alone it names its own suppliers, so you can ask them for the rest. Changes nothing. Call it when a buyer asks whether the seller can supply a quantity.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["item", "qty"],
+        properties: {
+          item: { type: "string", minLength: 1, maxLength: 80, description: "The item, such as tomatoes." },
+          qty: { type: "number", minimum: 0.1, maximum: 100000, description: "How much the buyer needs." },
+          unit: { type: "string", maxLength: 15, description: "The buyer's unit, such as kg or dozen. Leave out only if the amount is in the item's own unit. Converts to crates or bags when the seller sells that way." },
+        },
+      },
+      execute: SiteActions.check,
+    });
+  }
+
+  static check(args) {
+    return App.page.check(args || {});
   }
 
   static priceList(args) {

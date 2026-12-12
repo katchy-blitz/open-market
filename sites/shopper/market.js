@@ -2,7 +2,7 @@
 // requests. It exports one page object (App.page) that the assistant's actions call, so the page's buttons
 // and the assistant follow the same rules.
 import { parsePriceList, slugify, ROLES } from './stall-kit.js';
-import { createMarket, BUYER_ROLES, BUYER_LABEL, ROLE_PLURAL } from './market-core.js';
+import { createMarket, BUYER_ROLES, BUYER_LABEL, ROLE_PLURAL, TRUST_TEXT } from './market-core.js';
 import { parseWants } from './wants.js';
 import { cleanText } from './freshness.js';
 import { loadPrefs, savePrefs, ensureRates, loadRates, CURRENCIES, CHANNELS } from './prefs.js';
@@ -13,6 +13,44 @@ const BASE = Date.parse('2026-12-12T09:00:00Z'); // the sample sellers' "today"
 const ROLE_LABEL = { farm: 'Farm', fishery: 'Fishery', input_supplier: 'Farm supplies', wholesaler: 'Wholesaler', retailer: 'Retailer', other: 'Seller' };
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+
+// ---- product photos ----
+const PHOTO_MAX_BYTES = 80 * 1024;
+/** Shrinks a photo in the browser to a small JPEG (about 30 to 60 KB) and returns it as a data URL. */
+export async function shrinkPhoto(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch { bmp = await new Promise((ok, no) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => no(new Error('This file is not a photo the browser can read.')); img.src = URL.createObjectURL(file); }); }
+  const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight;
+  for (const [side, q] of [[560, 0.72], [480, 0.6], [400, 0.5], [320, 0.45]]) {
+    const k = Math.min(1, side / Math.max(w0, h0)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', q); if (url.length * 0.75 <= PHOTO_MAX_BYTES) return url;
+  }
+  throw new Error('That photo is still too large after shrinking. Try another one.');
+}
+
+/** Opens a photo larger, in a dialog. */
+export function showPhoto(url, label) {
+  let d = document.querySelector('#photo-dialog');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'photo-dialog'; d.className = 'photo-dialog'; d.setAttribute('aria-label', 'Photo');
+    d.innerHTML = '<img alt=""><p class="cap"></p><form method="dialog"><button class="quiet">Close</button></form>';
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    document.body.append(d);
+  }
+  const img = d.querySelector('img'); img.src = url; img.alt = label || 'Product photo'; d.querySelector('.cap').textContent = label || '';
+  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+}
+
+/** A small product photo that opens larger when pressed. */
+export function thumb(url, label) {
+  const b = el('button', 'thumb'); b.type = 'button'; b.setAttribute('aria-label', 'View photo: ' + label);
+  const i = el('img'); i.src = url; i.alt = ''; i.loading = 'lazy'; i.width = 44; i.height = 44; b.append(i);
+  b.addEventListener('click', (e) => { e.stopPropagation(); showPhoto(url, label); });
+  return b;
+}
 
 /** The market's logic with a face on it. Everything the assistant may do goes through these methods. */
 export class MarketPage {
@@ -186,9 +224,35 @@ export class App {
     const info = App.fresh.get(s.id);
     const state = el('span', 'state load', 'Checking stock');
     inn.append(el('h4', '', s.name), s.sample ? el('span', 'sample-tag', 'Sample') : '', el('span', 'kind', ROLE_LABEL[s.role] || 'Seller'), state, link);
+    if (s.trust) inn.append(App.trustBlock(s));
     card.append(aw, inn);
     if (info) App.paintState(state, info);
     return card;
+  }
+
+  /** What a buyer can weigh about a stall made with Sell here: plain facts, a plain label, and a way to report it. */
+  static trustBlock(s) {
+    const t = s.trust; const box = el('details', 'trust t-' + t.label);
+    box.append(el('summary', '', TRUST_TEXT[t.label] || 'Seller facts'));
+    const ago = (d) => (d === null || d === undefined ? 'never' : d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago');
+    const ul = el('ul', 'plain small');
+    const fact = (x) => ul.append(el('li', '', x));
+    fact('On Open Market for ' + (t.listed_days === 0 ? 'less than a day' : t.listed_days + (t.listed_days === 1 ? ' day' : ' days')) + '.');
+    fact('Prices or stock updated ' + t.updates + (t.updates === 1 ? ' time' : ' times') + (t.updates ? ', last ' + ago(t.days_since_update) : '') + '.');
+    fact(t.address ? 'Address given: ' + t.address : 'No address given.');
+    fact(t.has_contact ? 'Contact given (WhatsApp or email).' : 'No contact given.');
+    fact(t.photos ? t.photos + (t.photos === 1 ? ' product photo.' : ' product photos.') : 'No product photos yet.');
+    fact(t.reports ? 'Reported by ' + t.reports + ' different ' + (t.reports === 1 ? 'buyer' : 'buyers') + '.' : 'No reports from buyers.');
+    fact(t.verified ? 'Checked by Open Market' + (t.verified.note ? ': ' + t.verified.note : '.') : 'Open Market has not checked who this seller is.');
+    box.append(ul, el('p', 'hint small', 'These are facts, not a guarantee. Check the seller yourself before you pay.'));
+    const rp = el('details', 'report'); rp.append(el('summary', '', 'Report this seller'));
+    const f = el('form'); f.innerHTML = '<label>What is wrong <select class="rp-reason"><option value="fake">Looks fake or a scam</option><option value="no_goods">Took payment, no goods</option><option value="wrong_info">Prices or stock are wrong</option><option value="no_reply">Never replies</option><option value="other">Something else</option></select></label><label>Details (optional, no personal information) <input class="rp-note" maxlength="140"></label><div class="row"><button type="submit">Send report</button></div><p class="hint rp-msg" role="status"></p>';
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); const m = f.querySelector('.rp-msg'); m.textContent = 'Sending...';
+      try { const r = await fetch('/api/stalls/' + encodeURIComponent(s.id) + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: f.querySelector('.rp-reason').value, note: f.querySelector('.rp-note').value }) }).then((x) => x.json()); m.textContent = r.ok ? (r.thanks || 'Thank you.') : (r.reason || 'Could not send the report.'); }
+      catch { m.textContent = 'Could not send the report. Check your connection.'; }
+    });
+    rp.append(f); box.append(rp); return box;
   }
 
   static paintState(st, info) {
@@ -231,7 +295,7 @@ export class App {
         const tb = el('table', 'cmp'); tb.innerHTML = '<thead><tr><th>Seller</th><th>Price</th><th>Your total</th><th>Stock</th></tr></thead>';
         const body = el('tbody');
         for (const o of it.options) {
-          const tr = el('tr', o.best ? 'best' : ''); const nm = el('td', '', o.seller); if (o.best) nm.append(' ', el('span', 'best-tag', 'Best')); if (o.sample) nm.append(' ', el('span', 'sample-tag', 'Sample'));
+          const tr = el('tr', o.best ? 'best' : ''); const nm = el('td', '', o.seller); if (o.image) nm.prepend(thumb(o.image, o.item + ' from ' + o.seller)); if (o.best) nm.append(' ', el('span', 'best-tag', 'Best')); if (o.sample) nm.append(' ', el('span', 'sample-tag', 'Sample')); if (o.trust_label) nm.append(' ', el('span', 'trust-tag t-' + o.trust_label, TRUST_TEXT[o.trust_label]));
           const firm = o.availability === 'available' && o.price_status === 'current';
           tr.append(nm, el('td', '', o.unit_price_text), el('td', '', o.line_total_text + (o.qty !== it.qty || o.unit !== it.unit ? ' (' + o.qty + ' ' + o.unit + ')' : '')), el('td', firm ? 'ok' : 'warn', firm ? 'Confirmed ' + o.stock_confirmed : o.availability === 'available' ? 'Price may have changed' : 'Not confirmed recently'));
           body.append(tr);
@@ -247,10 +311,10 @@ export class App {
       const card = el('article', 'order'); card.dataset.seller = o.seller_id;
       const aw = el('div', 'awning'); aw.setAttribute('aria-hidden', 'true');
       const inn = el('div', 'in');
-      const h = el('h3', '', o.seller); if (o.sample) h.append(' ', el('span', 'sample-tag', 'Sample'));
+      const h = el('h3', '', o.seller); if (o.sample) h.append(' ', el('span', 'sample-tag', 'Sample')); if (o.trust_label) h.append(' ', el('span', 'trust-tag t-' + o.trust_label, TRUST_TEXT[o.trust_label]));
       inn.append(h);
       for (const l of o.lines) {
-        const row = el('div', 'order-line'); row.append(el('span', '', l.qty + ' ' + l.unit + ' ' + l.item + ' at ' + l.unit_price_text), el('b', '', l.line_total_text)); inn.append(row);
+        const row = el('div', 'order-line'); const lbl = el('span', 'lbl', l.qty + ' ' + l.unit + ' ' + l.item + ' at ' + l.unit_price_text); if (l.image) lbl.prepend(thumb(l.image, l.item + ' from ' + o.seller)); row.append(lbl, el('b', '', l.line_total_text)); inn.append(row);
         const badges = el('div', 'badges');
         badges.append(el('span', 'badge ' + (l.availability === 'available' && l.price_status === 'current' ? 'ok' : 'warn'), l.availability === 'available' ? (l.price_status === 'current' ? 'Stock and price confirmed ' + l.stock_confirmed : 'Price may have changed') : 'Stock not confirmed recently'));
         if (l.price_break_applied) badges.append(el('span', 'badge ok', 'Bulk price applied'));
@@ -305,6 +369,7 @@ export class App {
     const inn = el('div', 'in');
     const h = el('h3', '', r.seller); if (r.sample) h.append(' ', el('span', 'sample-tag', 'Sample'));
     inn.append(h, el('p', '', 'Total ' + r.total_text + '. The seller confirms by replying.'));
+    const shots = (r.lines || []).filter((l) => l.image); if (shots.length) { const row = el('div', 'thumbs'); for (const l of shots) row.append(thumb(l.image, l.name + ' from ' + r.seller)); inn.append(row); }
     for (const f of r.flags) inn.append(el('p', 'flag', f));
     inn.append(el('p', 'safety', SAFETY));
     const btns = el('div', 'btns');
@@ -538,7 +603,7 @@ export class App {
       let out = null; try { out = res && await res.json(); } catch { out = null; }
       const box = $('#sf-preview'); box.replaceChildren();
       if (out && out.ok) {
-        const done = el('div', 'sf-done'); done.append(el('h3', '', 'Your stall is live'), el('p', '', out.name + ' has ' + out.items + ' items. Buyers can now find it in the market.'));
+        const done = el('div', 'sf-done'); done.append(el('h3', '', 'Your stall is live'), el('p', '', out.name + ' has ' + out.items + ' items. Buyers can now find it in the market. Next, open Manage to add a photo of each product: buyers trust a seller more when they can see what they are buying.'));
         App.rememberStall({ id: out.id, name: out.name, url: out.url, key: out.owner_key });
         const open = el('a', 'btnlink', 'Open my stall'); open.href = out.url; open.target = '_blank'; open.rel = 'noopener noreferrer';
         const refresh = el('button', 'quiet', 'Refresh the market'); refresh.type = 'button'; refresh.addEventListener('click', () => location.reload());
@@ -613,8 +678,8 @@ export class App {
     const box = q('#mg-items'); const rows = [];
     for (const it of r.items) {
       const c = el('fieldset', 'mgitem'); c.dataset.id = it.id;
-      c.innerHTML = '<legend></legend><label>Price <input class="m-price" type="number" min="0" step="any"></label><label>Unit <input class="m-unit"></label><label>Quantity in stock <input class="m-qty" type="number" min="0" step="any"></label><label>Smallest order <input class="m-min" type="number" min="0" step="any"></label><label class="tick"><input type="checkbox" class="m-in"> Available</label><label class="tick"><input type="checkbox" class="m-rm"> Remove this item</label>';
-      c.querySelector('legend').textContent = it.name;
+      c.innerHTML = '<legend></legend><label>Price <input class="m-price" type="number" min="0" step="any"></label><label>Unit <input class="m-unit"></label><label>Quantity in stock <input class="m-qty" type="number" min="0" step="any"></label><label>Smallest order <input class="m-min" type="number" min="0" step="any"></label><label class="tick"><input type="checkbox" class="m-in"> Available</label><label class="tick"><input type="checkbox" class="m-rm"> Remove this item</label><div class="photos"><span class="ph-title">Photos (up to ' + (r.photo_limits ? r.photo_limits.per_item : 2) + '). Buyers see these next to your price.</span><div class="ph-row"></div><label class="ph-add">Add a photo <input type="file" accept="image/*" class="ph-file" multiple></label><p class="hint ph-msg" role="status"></p></div>';
+      c.querySelector('legend').textContent = it.name; App.wirePhotos(c, st, it, r.photo_limits);
       c.querySelector('.m-price').value = it.price; c.querySelector('.m-unit').value = it.unit; c.querySelector('.m-qty').value = it.qty; c.querySelector('.m-min').value = it.min_order; c.querySelector('.m-in').checked = it.in_stock;
       box.append(c); rows.push([it, c]);
     }
@@ -627,6 +692,32 @@ export class App {
       if (res.ok) { q('#mg-ok').textContent = 'Saved. Buyers and agents now see ' + res.items + ' items with today\'s confirmation.'; App.page.core.listSellers().catch(() => {}); }
       else { q('#mg-err').textContent = res.reason; q('#mg-err').hidden = false; }
     });
+  }
+
+  /** The photo controls of one item in Manage. Photos are saved at once, separately from "Save changes". */
+  static wirePhotos(c, st, it, limits) {
+    const per = (limits && limits.per_item) || 2; const row = c.querySelector('.ph-row'), msg = c.querySelector('.ph-msg'), file = c.querySelector('.ph-file');
+    const draw = () => {
+      row.replaceChildren();
+      (it.photos || []).forEach((u, n) => {
+        const box = el('span', 'ph'); const rm = el('button', 'quiet', 'Remove'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove photo ' + (n + 1) + ' of ' + it.name);
+        rm.addEventListener('click', () => save({ keep: (it.photos || []).map((_, i) => i).filter((i) => i !== n), add: [] }, 'Removed.'));
+        box.append(thumb(u + '?v=' + Date.now(), it.name + ', photo ' + (n + 1)), rm); row.append(box);
+      });
+      file.disabled = (it.photos || []).length >= per; c.querySelector('.ph-add').classList.toggle('off', file.disabled);
+    };
+    const save = async (body, done) => {
+      msg.textContent = 'Saving...';
+      const res = await App.api('/api/stalls/' + encodeURIComponent(st.id) + '/photos/' + encodeURIComponent(it.id), st.key, 'PUT', body);
+      if (res.ok) { it.photos = res.photos; msg.textContent = done; draw(); } else msg.textContent = res.reason || 'Could not save the photo.';
+    };
+    file.addEventListener('change', async () => {
+      const room = per - (it.photos || []).length; const chosen = [...file.files].slice(0, room); file.value = ''; if (!chosen.length) return;
+      msg.textContent = 'Preparing the photo...';
+      try { const add = []; for (const f of chosen) add.push(await shrinkPhoto(f)); await save({ keep: (it.photos || []).map((_, i) => i), add }, 'Photo added. Buyers see it now.'); }
+      catch (e) { msg.textContent = e.message; }
+    });
+    draw();
   }
 
   /** The Wanted board inside Manage: unmet requests from buyers this seller could serve. */
@@ -670,7 +761,7 @@ export class App {
   static drawAbout(body) {
     const a = el('section'); a.innerHTML = '<h3>How it stays honest</h3><p class="hint">Every price comes from the seller\'s own public price list, read when you ask. An item only counts as available if its seller confirmed the stock recently; otherwise it is flagged. Wholesalers sell in bulk only, and the chain is kept: farms sell to wholesalers, wholesalers to shops and kitchens, retailers to households. Open Market never takes payment: the seller confirms your request by replying.</p>';
     body.append(a);
-    const d = el('section'); d.innerHTML = '<h3>For other agent websites</h3><p class="hint">Everything is public. Each seller site can be called by any agent website and shares its live price list.</p><ul class="plain small"><li><a href="agent-manifest.json">agent-manifest.json</a></li><li><a href="open_market.network.json">open_market.network.json</a></li><li><a href="sellers.json">sellers.json</a></li><li><a href="links.json">links.json</a></li></ul>';
+    const d = el('section'); d.innerHTML = '<h3>For other agent websites</h3><p class="hint">Everything is public. Each seller site can be called by any agent website and shares its live price list.</p><ul class="plain small"><li><a href="agent-manifest.json">agent-manifest.json</a></li><li><a href="api/directory">api/directory</a> (every seller, its agent files and its trust facts)</li><li><a href="open_market.network.json">open_market.network.json</a></li><li><a href="sellers.json">sellers.json</a></li><li><a href="links.json">links.json</a></li></ul>';
     body.append(d);
     const ver = el('p', 'hint small'); ver.id = 'about-version'; ver.textContent = 'Checking the server...'; body.append(ver);
     fetch('/api/health', { cache: 'no-store' }).then((r) => r.json()).then((j) => { ver.textContent = 'Open Market ' + j.version + '. Stall maker: on.'; }).catch(() => { ver.textContent = 'Stall maker: off on this copy.'; });

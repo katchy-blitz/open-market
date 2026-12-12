@@ -5,6 +5,7 @@
 // because a seller's price list is public on purpose: agents and the shopper read it.
 // The shopper opens as 127.0.0.1 and every seller as localhost, so no two sites that call each other share a cookie host.
 // Run:  node tools/serve-all.mjs
+import './node-check.mjs';
 import http from 'node:http';
 import https from 'node:https';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -15,16 +16,19 @@ import { STALLS } from './sample-stalls.mjs';
 import { loadDeploy, sellerUrl, shopperUrl, siteFor, RESERVED, SAMPLE_PORTS, FIRST_LIVE_PORT } from './hosts.mjs';
 import { ROLES, parsePriceList, slugify } from '../shared/stall-kit.js';
 import { writeSellerSite } from './seller-site.mjs';
-import { basicRoute, basicMode } from './basic-route.mjs';
+import { basicRoute, basicMode, assistantStats } from './basic-route.mjs';
 import { restoreStore, queueSave, storeStatus } from './persist.mjs';
 import { loadWanted, addWanted, listWanted } from './wanted.mjs';
+import { buildShopper } from './shopper-site.mjs';
+import { loadReports, addReport, dropReports, trustOf, noteHistory, REPORT_REASONS } from './trust.mjs';
+import { readPhoto, MAX_PHOTOS_PER_ITEM, MAX_PHOTOS_PER_STALL } from './photos.mjs';
 import { cleanup } from './cleanup-old-files.mjs';
 await cleanup(true);
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const deploy = loadDeploy();
 const PUBLIC = deploy.mode === 'public';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8' };
 // Copied from the reference server so the runtime's sandbox worker gets the same policy.
 const WORKER_CSP = (await readFile(join(root, 'vendor/agentify-website/scripts/serve_site.mjs'), 'utf8')).match(/WORKER_CSP\s*=\s*([\s\S]*?);\n/);
 const workerCsp = WORKER_CSP ? Function('"use strict"; return (' + WORKER_CSP[1] + ')')() : "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'";
@@ -51,7 +55,7 @@ async function makeHandler(dir, extra) {
       if (file !== base && !file.startsWith(base + sep)) { res.writeHead(403); return res.end('Forbidden'); }
       if (!(await stat(file)).isFile()) throw new Error('not a file');
       const headers = { 'Content-Type': p === '/.well-known/agent-facts' ? TYPES['.json'] : TYPES[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' };
-      if ((await publicPaths(base)).has(p)) headers['Access-Control-Allow-Origin'] = '*';
+      if (p.startsWith('/img/') || (await publicPaths(base)).has(p)) headers['Access-Control-Allow-Origin'] = '*';
       if (p === '/runtime/sandbox-worker.js') headers['Content-Security-Policy'] = workerCsp;
       res.writeHead(200, headers); res.end(req.method === 'HEAD' ? '' : await readFile(file));
     } catch { res.writeHead(404, { 'Cache-Control': 'no-store' }); res.end('Not found'); }
@@ -112,6 +116,21 @@ async function migrateLegacy() {
 await restoreStore(LIVE, async (id, d) => { await writeSellerSite({ dir: join(LIVE, id), spec: d.spec, items: d.items, now: Date.now() }); });
 await migrateLegacy();
 await loadWanted(LIVE);
+await loadReports(LIVE);
+const trustCache = new Map(); // stall id -> its trust facts, so listing the market never reads every stall's data
+async function refreshTrust(id) { const { entry, data } = await loadStall(id); if (entry && data) trustCache.set(id, trustOf(entry, data)); else trustCache.delete(id); }
+// The market's own agent network lists every seller it can ask. Stalls made with Sell here are added to it (and removed when deleted),
+// so the assistant can ask them questions too. Each is still behind the visitor's consent card, and each stall's own network was already checked when it was made.
+let shopperTimer = null, shopperRunning = Promise.resolve();
+async function refreshShopper() {
+  try {
+    const samples = JSON.parse(await readFile(join(root, 'sites/shopper/sellers.json'), 'utf8'));
+    const live = (await readReg()).filter((r) => r.network).sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).map(({ id, name, role, base, network }) => ({ id, name, role, base, sample: false, network }));
+    const r = await buildShopper({ deploy, sellers: [...(Array.isArray(samples) ? samples : samples.sellers || []), ...live], staticSellers: false });
+    console.log('Market agent network updated: ' + r.peers + ' seller agents (' + live.length + ' from Sell here). ' + r.result.split('\n').pop());
+  } catch (e) { console.log('Could not update the market agent network: ' + e.message); }
+}
+function scheduleShopper(delay = 1500) { clearTimeout(shopperTimer); shopperTimer = setTimeout(() => { shopperRunning = shopperRunning.then(refreshShopper); }, delay); }
 const clientIp = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim(); // the last entry is the one the host's own proxy added
 
 async function loadStall(id) {
@@ -129,7 +148,8 @@ async function updateStall(entry, data, input) {
   spec.contact = { whatsapp, email };
   if (['USD', 'EUR', 'GBP', 'NGN', 'KES', 'GHS', 'ZAR', 'INR', 'CAD', 'AUD'].includes(d.currency)) spec.currency = d.currency;
   const nowIso = new Date().toISOString(); const old = new Map(data.items.map((i) => [i.id, i]));
-  const next = [];
+  const next = []; const did = new Set();
+  for (const prev of data.items) if ((input.items || []).some((r) => r.id === prev.id && r.remove)) did.add('remove');
   for (const row of (input.items || []).slice(0, 200)) {
     const prev = old.get(row.id); if (!prev || row.remove) continue;
     const it = { ...prev, name: line(row.name, 60) || prev.name, unit: line(row.unit, 15) || undefined };
@@ -138,10 +158,10 @@ async function updateStall(entry, data, input) {
     const inStock = row.in_stock !== false && qty !== 0;
     const minOrder = Math.max(0, num(row.min_order, 0)) || undefined;
     if (spec.role === 'wholesaler' && !(minOrder >= 2)) return { code: 400, body: { ok: false, reason: it.name + ': wholesalers sell in bulk only, so the minimum order must be at least 2.' } };
-    if (price !== prev.price) it.price_checked_at = nowIso;
-    if (qty !== prev.qty || inStock !== (prev.in_stock !== false)) it.stock_checked_at = nowIso;
+    if (price !== prev.price) { it.price_checked_at = nowIso; did.add('price'); }
+    if (qty !== prev.qty || inStock !== (prev.in_stock !== false)) { it.stock_checked_at = nowIso; did.add('stock'); }
     Object.assign(it, { price, qty, in_stock: inStock, min_order: minOrder });
-    if (input.confirm_all) { it.stock_checked_at = nowIso; it.price_checked_at = nowIso; }
+    if (input.confirm_all) { it.stock_checked_at = nowIso; it.price_checked_at = nowIso; did.add('confirm'); }
     next.push(it);
   }
   if (input.add_prices) {
@@ -149,13 +169,15 @@ async function updateStall(entry, data, input) {
     for (const it of parsePriceList(String(input.add_prices).slice(0, 20000))) {
       let id = it.id; for (let n = 2; used.has(id); n++) id = it.id + '-' + n; used.add(id);
       const m = Math.max(0, num(input.add_min_order, 0)) || (spec.role === 'wholesaler' ? 10 : undefined);
-      next.push({ ...it, id, min_order: m, stock_checked_at: nowIso, price_checked_at: nowIso });
+      next.push({ ...it, id, min_order: m, stock_checked_at: nowIso, price_checked_at: nowIso }); did.add('add');
     }
   }
   if (!next.length) return { code: 400, body: { ok: false, reason: 'A stall needs at least one item.' } };
   data.items = next.slice(0, 200);
+  for (const k of did) noteHistory(data, k);
   await writeFile(join(LIVE, entry.id + '.data.json'), JSON.stringify(data, null, 2));
   const checked = await writeSellerSite({ dir: join(LIVE, entry.id), spec, items: data.items, now: Date.now() });
+  await refreshTrust(entry.id);
   return { code: 200, body: { ok: true, items: data.items.length, note: checked } };
 }
 
@@ -186,12 +208,12 @@ async function createStall(input) {
   await mkdir(dir, { recursive: true });
   const now = Date.now(); const stamp = new Date(now).toISOString();
   for (const it of items) { it.stock_checked_at = stamp; it.price_checked_at = stamp; }
-  await writeFile(join(LIVE, slug + '.data.json'), JSON.stringify({ spec, items }, null, 2));
+  await writeFile(join(LIVE, slug + '.data.json'), JSON.stringify({ spec, items, history: [{ at: stamp, kind: 'created' }] }, null, 2));
   const checked = await writeSellerSite({ dir, spec, items, now });
   const ownerKey = randomBytes(16).toString('hex');
   const entry = { id: slug, name, role: kind, key_hash: hashKey(ownerKey), ...(PUBLIC ? {} : { port }), ...urlsFor(slug, port), sample: false, created: new Date().toISOString() };
   await writeFile(REG, JSON.stringify([...reg, entry], null, 2));
-  await mount(entry, dir);
+  await mount(entry, dir); await refreshTrust(slug);
   console.log('New stall: ' + name + ' at ' + entry.base + ' (' + checked + ')');
   return { code: 200, body: { ok: true, id: slug, name, url: entry.base, items: items.length, owner_key: ownerKey, note: checked } };
 }
@@ -205,11 +227,39 @@ const shopperExtra = async (req, res, p) => {
     let b = null; try { b = JSON.parse(raw); } catch { json(res, 400, { ok: false }); return true; }
     const r = await addWanted(b, clientIp(req)); if (r.changed) queueSave(LIVE, Number(process.env.OPEN_MARKET_WANTED_SAVE_MS || 60000)); json(res, 200, { ok: r.ok }); return true;
   }
-  if (p === '/api/health') { json(res, 200, { ok: true, stall_maker: true, version: VERSION, mode: deploy.mode, free_assistant: basicMode(), stall_storage: storeStatus() }); return true; }
+  if (p === '/api/health') { json(res, 200, { ok: true, stall_maker: true, version: VERSION, mode: deploy.mode, free_assistant: basicMode(), assistant_use: assistantStats(), stall_storage: storeStatus() }); return true; }
   if (p === '/sellers.json' && req.method === 'GET') {
     const base = JSON.parse(await readFile(join(root, 'sites/shopper/sellers.json'), 'utf8'));
-    const live = (await readReg()).map(({ id, name, role, base: b, sample, network }) => ({ id, name, role, base: b, sample, network }));
+    const live = (await readReg()).map(({ id, name, role, base: b, sample, network }) => ({ id, name, role, base: b, sample, network, trust: trustCache.get(id) || null }));
     json(res, 200, Array.isArray(base) ? [...base, ...live] : { ...base, sellers: [...(base.sellers || []), ...live] }); return true;
+  }
+  if (p === '/api/directory' || p === '/.well-known/open-market-directory.json') {
+    const samples = JSON.parse(await readFile(join(root, 'sites/shopper/sellers.json'), 'utf8')); const reg = await readReg();
+    const row = (x, sample) => ({ id: x.id, name: x.name, kind: x.role, sample, page: x.base, network: x.network, agent_manifest: x.base + 'agent-manifest.json', agent_facts: x.base + '.well-known/agent-facts', price_list: x.base + 'inventory.json', shared_tools: ['get_price_list', 'check_availability'], trust: sample ? null : trustCache.get(x.id) || null });
+    json(res, 200, { name: 'Open Market directory', about: 'Every seller in this market is its own agent website. Fetch a seller\'s agent_manifest or agent_facts to see what its agent can do. Trust facts are shown as they are; Open Market does not score sellers.', market: shopperUrl(deploy), market_tools: ['list_sellers', 'compare_sellers'], generated_at: new Date().toISOString(), sellers: [...(Array.isArray(samples) ? samples : samples.sellers || []).map((x) => row(x, true)), ...reg.map((x) => row(x, false))] }); return true;
+  }
+  const rp = p.match(/^\/api\/stalls\/([a-z0-9-]+)\/report$/);
+  if (rp && req.method === 'POST') {
+    const reg = await readReg(); if (!reg.some((r) => r.id === rp[1])) { json(res, 404, { ok: false, reason: 'No such stall.' }); return true; }
+    let raw = ''; for await (const c of req) { raw += c; if (raw.length > 2000) { json(res, 413, { ok: false }); return true; } }
+    let b = null; try { b = JSON.parse(raw); } catch { json(res, 400, { ok: false, reason: 'Could not read the report.' }); return true; }
+    const r = await addReport(rp[1], b, clientIp(req));
+    if (r.changed) { await refreshTrust(rp[1]); queueSave(LIVE, Number(process.env.OPEN_MARKET_WANTED_SAVE_MS || 60000)); }
+    json(res, r.ok ? 200 : 400, { ok: r.ok, reason: r.reason, thanks: r.ok ? 'Thank you. Reports are anonymous. A stall reported by several different buyers is flagged for everyone.' : undefined }); return true;
+  }
+  if (p === '/api/admin/verify' && req.method === 'POST') {
+    const ADMIN = process.env.OPEN_MARKET_ADMIN_KEY || '';
+    if (!ADMIN) { json(res, 404, { ok: false }); return true; }
+    const got = Buffer.from(hashKey(req.headers['x-admin-key'] || '')), want = Buffer.from(hashKey(ADMIN));
+    if (!(got.length === want.length && timingSafeEqual(got, want))) { json(res, 403, { ok: false, reason: 'Wrong admin key.' }); return true; }
+    let raw = ''; for await (const c of req) { raw += c; if (raw.length > 2000) { json(res, 413, { ok: false }); return true; } }
+    let b = null; try { b = JSON.parse(raw); } catch { json(res, 400, { ok: false }); return true; }
+    creating = creating.then(async () => {
+      const reg = await readReg(); const e = reg.find((r) => r.id === b.id); if (!e) return { code: 404, body: { ok: false, reason: 'No such stall.' } };
+      if (b.verified === false) delete e.verified; else e.verified = { by: 'Open Market', at: new Date().toISOString(), note: String(b.note || '').slice(0, 140) };
+      await writeFile(REG, JSON.stringify(reg, null, 2)); await refreshTrust(e.id); return { code: 200, body: { ok: true, id: e.id, verified: !!e.verified } };
+    }).catch((err) => ({ code: 500, body: { ok: false, reason: err.message } }));
+    const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
   }
   if (p === '/api/claimable' && req.method === 'GET') { json(res, 200, { ok: true, stalls: (await readReg()).filter((r) => !r.key_hash).map((r) => ({ id: r.id, name: r.name })) }); return true; }
   const cl = p.match(/^\/api\/stalls\/([a-z0-9-]+)\/claim$/);
@@ -222,20 +272,42 @@ const shopperExtra = async (req, res, p) => {
     }).catch((err) => ({ code: 500, body: { ok: false, reason: err.message } }));
     const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
   }
+  const ph = p.match(/^\/api\/stalls\/([a-z0-9-]+)\/photos\/([a-z0-9-]+)$/);
+  if (ph && req.method === 'PUT') {
+    const { entry, data } = await loadStall(ph[1]);
+    if (!entry || !data || !keyOk(req, entry)) { json(res, 404, { ok: false, reason: 'No stall with that owner key.' }); return true; }
+    let raw = ''; for await (const c of req) { raw += c; if (raw.length > 400000) { json(res, 413, { ok: false, reason: 'That photo is too big. Photos are shrunk before they are sent; try a different one.' }); return true; } }
+    let input; try { input = JSON.parse(raw); } catch { json(res, 400, { ok: false, reason: 'Could not read the photo.' }); return true; }
+    creating = creating.then(async () => {
+      const it = data.items.find((x) => x.id === ph[2]); if (!it) return { code: 404, body: { ok: false, reason: 'That item is not in the stall.' } };
+      const have = Array.isArray(it.images) ? it.images : [];
+      const keep = (Array.isArray(input.keep) ? input.keep : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < have.length).map((n) => have[n]);
+      const added = []; for (const d of (Array.isArray(input.add) ? input.add : []).slice(0, MAX_PHOTOS_PER_ITEM)) { if (!readPhoto(d)) return { code: 400, body: { ok: false, reason: 'One photo could not be used. Use a normal photo (JPEG); it is shrunk automatically.' } }; added.push(d); }
+      const next = [...keep, ...added].slice(0, MAX_PHOTOS_PER_ITEM);
+      const others = data.items.filter((x) => x !== it).reduce((n, x) => n + (x.images || []).length, 0);
+      if (others + next.length > MAX_PHOTOS_PER_STALL) return { code: 400, body: { ok: false, reason: 'A stall can have up to ' + MAX_PHOTOS_PER_STALL + ' photos. Remove one from another item first.' } };
+      it.images = next.length ? next : undefined; noteHistory(data, 'photo');
+      await writeFile(join(LIVE, entry.id + '.data.json'), JSON.stringify(data, null, 2));
+      const checked = await writeSellerSite({ dir: join(LIVE, entry.id), spec: data.spec, items: data.items, now: Date.now() });
+      await refreshTrust(entry.id);
+      return { code: 200, body: { ok: true, photos: next.map((_, n) => entry.base + 'img/' + it.id + '-' + (n + 1) + '.jpg'), note: checked } };
+    }).catch((e) => ({ code: 500, body: { ok: false, reason: 'Could not save the photo: ' + e.message } }));
+    const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
+  }
   const mm = p.match(/^\/api\/stalls\/([a-z0-9-]+)$/);
   if (mm) {
     const { entry, data } = await loadStall(mm[1]);
     if (!entry || !data || !keyOk(req, entry)) { json(res, 404, { ok: false, reason: 'No stall with that owner key.' }); return true; }
-    if (req.method === 'GET') { const sp = data.spec; json(res, 200, { ok: true, id: entry.id, name: sp.name, role: sp.role, url: entry.base, currency: sp.currency, details: { description: sp.description, ...sp.profile, ...sp.contact }, items: data.items.map((i) => ({ id: i.id, name: i.name, unit: i.unit || '', price: i.price, min_order: i.min_order || '', qty: typeof i.qty === 'number' ? i.qty : '', in_stock: i.in_stock !== false, stock_checked_at: i.stock_checked_at, price_checked_at: i.price_checked_at })) }); return true; }
+    if (req.method === 'GET') { const sp = data.spec; json(res, 200, { ok: true, id: entry.id, name: sp.name, role: sp.role, url: entry.base, currency: sp.currency, details: { description: sp.description, ...sp.profile, ...sp.contact }, items: data.items.map((i) => ({ id: i.id, name: i.name, unit: i.unit || '', price: i.price, min_order: i.min_order || '', qty: typeof i.qty === 'number' ? i.qty : '', in_stock: i.in_stock !== false, stock_checked_at: i.stock_checked_at, price_checked_at: i.price_checked_at, photos: (i.images || []).map((_, n) => entry.base + 'img/' + i.id + '-' + (n + 1) + '.jpg') })), photo_limits: { per_item: MAX_PHOTOS_PER_ITEM, per_stall: MAX_PHOTOS_PER_STALL } }); return true; }
     if (req.method === 'DELETE') {
       creating = creating.then(async () => {
         const reg = await readReg(); await writeFile(REG, JSON.stringify(reg.filter((r) => r.id !== entry.id), null, 2));
         await unmount(entry.id);
-        await rm(join(LIVE, entry.id), { recursive: true, force: true }); await rm(join(LIVE, entry.id + '.data.json'), { force: true });
+        await rm(join(LIVE, entry.id), { recursive: true, force: true }); await rm(join(LIVE, entry.id + '.data.json'), { force: true }); trustCache.delete(entry.id); await dropReports(entry.id);
         console.log('Deleted stall ' + entry.name);
         return { code: 200, body: { ok: true } };
       }).catch((e) => ({ code: 500, body: { ok: false, reason: 'Could not delete the stall: ' + e.message } }));
-      const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
+      const r = await creating; if (r.code < 300) { queueSave(LIVE); scheduleShopper(); } json(res, r.code, r.body); return true;
     }
     if (req.method === 'PUT') {
       let raw = ''; for await (const c of req) { raw += c; if (raw.length > 200000) { json(res, 413, { ok: false, reason: 'That is too much text.' }); return true; } }
@@ -249,12 +321,14 @@ const shopperExtra = async (req, res, p) => {
     let raw = ''; for await (const c of req) { raw += c; if (raw.length > 100000) { json(res, 413, { ok: false, reason: 'That is too much text.' }); return true; } }
     let input; try { input = JSON.parse(raw); } catch { json(res, 400, { ok: false, reason: 'Could not read the form.' }); return true; }
     creating = creating.then(() => createStall(input)).catch((e) => ({ code: 500, body: { ok: false, reason: 'Could not build the stall: ' + e.message } }));
-    const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
+    const r = await creating; if (r.code < 300) { queueSave(LIVE); scheduleShopper(); } json(res, r.code, r.body); return true;
   }
   return false;
 };
 
 await normalizeRegistry();
+for (const r of await readReg()) await refreshTrust(r.id);
+if ((await readReg()).length) await refreshShopper();
 const shopperHandler = await makeHandler(join(root, 'sites/shopper'), shopperExtra);
 if (PUBLIC) {
   handlers.set('shopper', shopperHandler);
