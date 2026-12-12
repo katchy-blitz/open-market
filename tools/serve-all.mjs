@@ -17,6 +17,7 @@ import { ROLES, parsePriceList, slugify } from '../shared/stall-kit.js';
 import { writeSellerSite } from './seller-site.mjs';
 import { basicRoute, basicMode } from './basic-route.mjs';
 import { restoreStore, queueSave, storeStatus } from './persist.mjs';
+import { loadWanted, addWanted, listWanted } from './wanted.mjs';
 import { cleanup } from './cleanup-old-files.mjs';
 await cleanup(true);
 
@@ -110,6 +111,8 @@ async function migrateLegacy() {
 }
 await restoreStore(LIVE, async (id, d) => { await writeSellerSite({ dir: join(LIVE, id), spec: d.spec, items: d.items, now: Date.now() }); });
 await migrateLegacy();
+await loadWanted(LIVE);
+const clientIp = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim(); // the last entry is the one the host's own proxy added
 
 async function loadStall(id) {
   const reg = await readReg(); const entry = reg.find((r) => r.id === id); if (!entry) return {};
@@ -196,6 +199,12 @@ async function createStall(input) {
 const VERSION = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
 const shopperExtra = async (req, res, p) => {
   if (await basicRoute(req, res, p)) return true;
+  if (p === '/api/wanted' && req.method === 'GET') { res.setHeader('Cache-Control', 'no-store'); json(res, 200, { items: listWanted() }); return true; }
+  if (p === '/api/wanted' && req.method === 'POST') {
+    let raw = ''; for await (const c of req) { raw += c; if (raw.length > 2000) { json(res, 413, { ok: false }); return true; } }
+    let b = null; try { b = JSON.parse(raw); } catch { json(res, 400, { ok: false }); return true; }
+    const r = await addWanted(b, clientIp(req)); if (r.changed) queueSave(LIVE, Number(process.env.OPEN_MARKET_WANTED_SAVE_MS || 60000)); json(res, 200, { ok: r.ok }); return true;
+  }
   if (p === '/api/health') { json(res, 200, { ok: true, stall_maker: true, version: VERSION, mode: deploy.mode, free_assistant: basicMode(), stall_storage: storeStatus() }); return true; }
   if (p === '/sellers.json' && req.method === 'GET') {
     const base = JSON.parse(await readFile(join(root, 'sites/shopper/sellers.json'), 'utf8'));

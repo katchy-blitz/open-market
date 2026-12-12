@@ -41,6 +41,7 @@ export class MarketPage {
     if (buyer) this.setBuyer(buyer);
     const result = await this.core.compare(wants, this.buyer);
     if (this.ui.comparison) this.ui.comparison(result, wants);
+    this.noteWanted(result, wants);
     return result;
   }
 
@@ -64,6 +65,15 @@ export class MarketPage {
     }
     if (this.ui.request) this.ui.request(check);
     return { ok: true, status: 'request_prepared', seller: check.seller, sample: check.sample, total_text: check.total_text, channel: check.channel, flags: check.flags, safety: SAFETY, note: 'Tell the buyer to check the seller is genuine before paying anything (address, photos or a call, pay on delivery or a small deposit). The request is on the page under "Your requests". The visitor presses its send button to send it. The seller confirms by replying. Nothing is paid or placed yet.' };
+  }
+
+  /** Items no seller listed are kept anonymously (words, amount, kind of buyer only), so sellers can see what is wanted. */
+  noteWanted(result, wants) {
+    if (typeof fetch !== 'function' || typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return;
+    for (const q of (result && result.not_found) || []) {
+      const w = (wants || []).find((x) => x.query === q) || {};
+      fetch('/api/wanted', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, qty: w.qty, unit: w.unit, buyer: this.buyer }) }).catch(() => {});
+    }
   }
 
   advanceDays(n) { this.clock.offset += n * DAY; }
@@ -263,7 +273,7 @@ export class App {
       const ul = el('ul', 'plain small'); for (const s of r.skipped) ul.append(el('li', '', s.seller + ' for ' + s.want + ': ' + s.reason));
       d.append(ul); box.append(d);
     }
-    if (r.not_found.length) box.append(el('p', 'msg err', 'No seller has: ' + r.not_found.join(', ') + '.'));
+    if (r.not_found.length) box.append(el('p', 'msg err', 'No seller has: ' + r.not_found.join(', ') + '. The market keeps an anonymous note of this, with no personal details, so sellers can see what buyers want.'));
     if (r.unreachable.length) box.append(el('p', 'msg err', 'Could not read: ' + r.unreachable.map((u) => u.seller_id).join(', ') + '.'));
     if (r.other_kinds_hidden.length) box.append(el('p', 'hint', 'Not shown, because they do not sell to this kind of buyer: ' + r.other_kinds_hidden.join(', ') + '.'));
   }
@@ -592,12 +602,14 @@ export class App {
     f.innerHTML = '<p class="hint">Confirm what you have today. Buyers and their agents only treat an item as available when its stock was confirmed recently.</p>'
       + '<div id="mg-items"></div>'
       + '<label class="tick"><input type="checkbox" id="mg-confirm" checked> Everything above is correct as of today</label>'
+      + '<details id="mg-wanted-box" open><summary>Buyers are asking for</summary><div id="mg-wanted" aria-live="polite"><p class="hint">Loading...</p></div></details>'
       + '<details><summary>Add more items</summary><label>One per line <textarea id="mg-add" rows="4" placeholder="Cheddar 9.50 per kg"></textarea></label>' + (r.role === 'retailer' ? '' : '<label>Smallest order for these <input id="mg-addmin" type="number" min="0" step="any"></label>') + '</details>'
-      + '<details><summary>Business details</summary><label>What you sell <input id="mg-desc"></label><label>Where you are <input id="mg-loc"></label><label>Opening hours <input id="mg-hours"></label><label>Delivery or pickup <input id="mg-del"></label><label>How you are paid <input id="mg-pay"></label><label>WhatsApp number <input id="mg-wa"></label><label>Email <input id="mg-mail" type="email"></label></details>'
+      + '<details><summary>Business details</summary><label>What you sell <input id="mg-desc"></label><label>Stall or farm address <input id="mg-loc"></label><label>Opening hours <input id="mg-hours"></label><label>Delivery or pickup <input id="mg-del"></label><label>How you are paid <input id="mg-pay"></label><label>WhatsApp number <input id="mg-wa"></label><label>Email <input id="mg-mail" type="email"></label></details>'
       + '<p class="msg err" id="mg-err" role="alert" hidden></p><p class="hint" id="mg-ok" role="status"></p><div class="row"><button type="submit" id="mg-save">Save changes</button></div>';
     body.append(f); App.drawDelete(body, st, r.name);
     const q = (id) => f.querySelector(id);
     q('#mg-desc').value = det.description || ''; q('#mg-loc').value = det.location || ''; q('#mg-hours').value = det.hours || ''; q('#mg-del').value = det.delivery || ''; q('#mg-pay').value = det.payment || ''; q('#mg-wa').value = det.whatsapp || ''; q('#mg-mail').value = det.email || '';
+    App.fillWanted(q, r.role);
     const box = q('#mg-items'); const rows = [];
     for (const it of r.items) {
       const c = el('fieldset', 'mgitem'); c.dataset.id = it.id;
@@ -615,6 +627,24 @@ export class App {
       if (res.ok) { q('#mg-ok').textContent = 'Saved. Buyers and agents now see ' + res.items + ' items with today\'s confirmation.'; App.page.core.listSellers().catch(() => {}); }
       else { q('#mg-err').textContent = res.reason; q('#mg-err').hidden = false; }
     });
+  }
+
+  /** The Wanted board inside Manage: unmet requests from buyers this seller could serve. */
+  static async fillWanted(q, role) {
+    const box = q('#mg-wanted'); if (!box) return;
+    let items = []; try { const r = await fetch('/api/wanted', { cache: 'no-store' }); if (r.ok) items = (await r.json()).items || []; } catch { /* offline */ }
+    const mine = items.filter((i) => (BUYER_ROLES[i.buyer] || []).includes(role)).slice(0, 12);
+    box.replaceChildren();
+    if (!mine.length) { box.append(el('p', 'hint', 'Nothing yet. When a buyer asks for something no seller lists, it shows here, without any personal details.')); return; }
+    box.append(el('p', 'hint', 'Items buyers wanted that no seller listed. Tap one, then type your price after the name.'));
+    const ul = el('ul', 'wanted');
+    for (const i of mine) {
+      const li = el('li'); const t = i.query + ' · asked ' + i.count + (i.count === 1 ? ' time' : ' times') + (i.qty ? ', typically ' + i.qty + (i.unit ? ' ' + i.unit : '') : '');
+      const b = el('button', 'quiet', 'Add ' + i.query); b.type = 'button';
+      b.addEventListener('click', () => { const ta = q('#mg-add'); ta.closest('details').open = true; const name = i.query.replace(/(^| )\S/g, (m) => m.toUpperCase()); ta.value = (ta.value ? ta.value.replace(/\s*$/, '\n') : '') + name + ' '; ta.focus(); });
+      li.append(el('span', '', t), ' ', b); ul.append(li);
+    }
+    box.append(ul);
   }
 
   static drawDelete(body, st, name) {

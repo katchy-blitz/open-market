@@ -20,7 +20,7 @@ const api = 'http://127.0.0.1:' + gh.address().port;
 
 const PORT = 18080;
 async function start(dir) {
-  const p = spawn('node', ['tools/serve-all.mjs'], { cwd: root, env: { ...process.env, NO_PROXY: '*', no_proxy: '*', PORT: String(PORT), OPEN_MARKET_DATA_DIR: dir, OPEN_MARKET_STORE_REPO: 'me/data', OPEN_MARKET_STORE_TOKEN: 'test-token', OPEN_MARKET_STORE_API: api } });
+  const p = spawn('node', ['tools/serve-all.mjs'], { cwd: root, env: { ...process.env, NO_PROXY: '*', no_proxy: '*', PORT: String(PORT), OPEN_MARKET_DATA_DIR: dir, OPEN_MARKET_STORE_REPO: 'me/data', OPEN_MARKET_STORE_TOKEN: 'test-token', OPEN_MARKET_STORE_API: api, OPEN_MARKET_WANTED_SAVE_MS: '500' } });
   let log = ''; p.stdout.on('data', (d) => (log += d)); p.stderr.on('data', (d) => (log += d));
   for (let i = 0; i < 80; i++) { try { const r = await fetch('http://127.0.0.1:' + PORT + '/api/health'); if (r.ok) return { p, log: () => log, health: await r.json() }; } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 250)); }
   p.kill(); throw new Error('server did not start: ' + log);
@@ -39,10 +39,29 @@ await step('a new stall is saved to the pretend GitHub', async () => {
   assert.equal(r.ok, true, JSON.stringify(r)); key = r.owner_key;
   assert.ok(await wait(() => puts >= 1), 'saved within 15 seconds');
 });
+await step('an unmet request is kept anonymously and counted', async () => {
+  const before = puts;
+  const post = (b) => fetch('http://127.0.0.1:' + PORT + '/api/wanted', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  assert.equal((await post({ query: 'Dragon Fruit!!', qty: 20, unit: 'kg', buyer: 'wholesaler' })).status, 200);
+  await post({ query: 'dragon fruit', qty: 20, unit: 'kg', buyer: 'wholesaler' }); // same visitor, same ask: not counted twice
+  await post({ query: 'x', buyer: 'home' }); // too short: ignored
+  await post({ query: '<script>alert(1)</script> okra', buyer: 'nonsense' });
+  const j = await (await fetch('http://127.0.0.1:' + PORT + '/api/wanted')).json();
+  const d = j.items.find((i) => i.query === 'dragon fruit');
+  assert.ok(d && d.count === 1 && d.qty === 20 && d.unit === 'kg' && d.buyer === 'wholesaler', JSON.stringify(j.items));
+  assert.ok(!j.items.some((i) => /[<>]/.test(i.query)), 'markup is stripped');
+  assert.ok(!j.items.some((i) => i.query.length < 2), 'tiny asks are ignored');
+  assert.deepEqual(Object.keys(j.items[0]).sort(), ['buyer', 'count', 'last', 'qty', 'query', 'unit'], 'only the anonymous fields are kept');
+  assert.ok(await wait(() => puts > before), 'wanted list saved');
+});
 await stop(s);
 await step('a restart on an EMPTY folder brings the stall back', async () => {
   s = await start(dir2);
   assert.ok(list(await sellers()).some((x) => x.id === 'persist-farm'), 'stall restored: ' + s.log());
+});
+await step('the wanted list comes back too', async () => {
+  const j = await (await fetch('http://127.0.0.1:' + PORT + '/api/wanted')).json();
+  assert.ok(j.items.some((i) => i.query === 'dragon fruit'));
 });
 await step('the owner key still works after the restore', async () => {
   const r = await fetch('http://127.0.0.1:' + PORT + '/api/stalls/persist-farm', { headers: { 'X-Owner-Key': key } });

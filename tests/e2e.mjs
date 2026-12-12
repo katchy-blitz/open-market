@@ -310,6 +310,24 @@ await step('About shows how it works and the agent files, not demo controls', as
   assert.match(await page.textContent('#drawer-body'), /For other agent websites/);
   await page.screenshot({ path: shots + '08-about.png' });
 });
+await step('the Wanted board: an item nobody lists is kept anonymously and shown to sellers who could fill it', async () => {
+  if (await page.locator('#drawer-close').isVisible()) await page.click('#drawer-close');
+  await page.check('input[name=buyer][value=wholesaler]'); await page.fill('#want-input', '20 kg dragon fruit'); await page.click('#btn-compare');
+  await page.waitForFunction(() => /No seller has: dragon fruit/.test(document.querySelector('#results').innerText), null, { timeout: 15000 });
+  assert.match(await page.innerText('#results'), /anonymous note/);
+  await page.waitForTimeout(800);
+  const j = await (await nfetch(SHOP + 'api/wanted')).json();
+  assert.ok(j.items.some((i) => i.query === 'dragon fruit' && i.buyer === 'wholesaler'), 'recorded');
+  await openRail('sell');
+  if (await page.locator('#sf-name').count()) await page.click('#drawer-body button:has-text("Back to my stalls")');
+  await page.click('.mystall:has-text("Hill Farm") button:has-text("Manage")');
+  await page.waitForSelector('#mg-wanted li', { timeout: 10000 });
+  assert.match(await page.innerText('#mg-wanted'), /dragon fruit/);
+  await page.click('#mg-wanted li button');
+  assert.match(await page.inputValue('#mg-add'), /^Dragon Fruit $/);
+  await page.click('#drawer-body button:has-text("Back to my stalls")');
+  await page.click('#drawer-close');
+});
 await step('a stall owner can delete their stall, after typing its name, and it leaves the market', async () => {
   await openRail('sell');
   if (await page.locator('#sf-name').count()) await page.click('#drawer-body button:has-text("Back to my stalls")');

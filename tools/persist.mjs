@@ -13,7 +13,7 @@ export const storeOn = () => Boolean(REPO && TOKEN);
 const url = () => `${API}/repos/${REPO}/contents/${FILE}`;
 const hdr = () => ({ Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'open-market', 'X-GitHub-Api-Version': '2022-11-28' });
 
-let sha = null, timer = null, running = Promise.resolve(), lastError = '';
+let sha = null, timer = null, due = 0, running = Promise.resolve(), lastError = '';
 export const storeStatus = () => (!storeOn() ? 'off' : lastError ? 'error' : 'on');
 
 /** Fills an empty data folder from the stored copy. :returns: how many stalls came back. */
@@ -30,6 +30,7 @@ export async function restoreStore(LIVE, rebuild) {
     const snap = JSON.parse(Buffer.from(j.content, 'base64').toString('utf8'));
     await mkdir(LIVE, { recursive: true });
     await writeFile(join(LIVE, 'registry.json'), JSON.stringify(snap.registry || [], null, 2));
+    if (Array.isArray(snap.wanted)) await writeFile(join(LIVE, 'wanted.json'), JSON.stringify(snap.wanted, null, 2));
     let n = 0;
     for (const e of snap.registry || []) {
       const d = (snap.data || {})[e.id]; if (!d) continue;
@@ -44,7 +45,8 @@ async function snapshot(LIVE) {
   let registry = []; try { registry = JSON.parse(await readFile(join(LIVE, 'registry.json'), 'utf8')); } catch { /* none */ }
   const data = {};
   for (const f of await readdir(LIVE).catch(() => [])) if (f.endsWith('.data.json')) data[f.slice(0, -10)] = JSON.parse(await readFile(join(LIVE, f), 'utf8'));
-  return { saved_at: new Date().toISOString(), registry, data };
+  let wanted = []; try { wanted = JSON.parse(await readFile(join(LIVE, 'wanted.json'), 'utf8')); } catch { /* none */ }
+  return { saved_at: new Date().toISOString(), registry, data, wanted };
 }
 
 async function put(LIVE) {
@@ -60,9 +62,11 @@ async function put(LIVE) {
 }
 
 /** Call after any change to stalls. Saves a few seconds later, one save at a time. */
-export function queueSave(LIVE) {
+export function queueSave(LIVE, delay = 3000) {
   if (!storeOn()) return;
-  clearTimeout(timer);
-  timer = setTimeout(() => { running = running.then(() => put(LIVE)).catch((e) => { lastError = e.message; console.log('Could not save stalls to storage: ' + e.message); }); }, 3000);
+  const at = Date.now() + delay;
+  if (timer && due <= at) return; // an earlier save is already waiting and will carry this change too
+  clearTimeout(timer); due = at;
+  timer = setTimeout(() => { timer = null; due = 0; running = running.then(() => put(LIVE)).catch((e) => { lastError = e.message; console.log('Could not save stalls to storage: ' + e.message); }); }, delay);
 }
 export const flushSave = () => running;

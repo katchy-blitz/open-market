@@ -22,7 +22,7 @@ export async function basicRoute(req, res, p) {
   let raw = ''; for await (const c of req) { raw += c; if (raw.length > 1500000) { send(413, 'text/plain', 'That request is too large for the free assistant.'); return true; } }
   let body; try { body = JSON.parse(raw); } catch { send(400, 'text/plain', 'The request could not be read.'); return true; }
   if (basicMode() === 'upstream') {
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim();
     if (!allow(ip)) { send(429, 'text/plain', 'The free assistant allowance for this hour is used up. Add your own key under the model settings to keep going, or try again later.'); return true; }
     try {
       const r = await fetch(UP.replace(/\/$/, '') + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + UPKEY }, body: JSON.stringify({ ...body, model: UPMODEL }) });

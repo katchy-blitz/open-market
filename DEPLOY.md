@@ -87,3 +87,6 @@ The key stays on the server. If the allowance runs out, visitors see a message t
 ## Honest limits
 
 This was tested end to end with a private test domain and a self-signed certificate on one machine, and with the official checker. It has not been tested on a real host from here, so do the checklist above once you deploy.
+
+
+The private data repo now also holds `wanted.json` (the anonymous Buyers-are-asking-for list) next to `stalls.json`. Nothing to set up: it uses the same two settings.

@@ -103,3 +103,10 @@ Open the chat's **AI model settings**, pick a provider (for example Groq: addres
 ## Licence
 
 MIT for Open Market (see `LICENSE`). `vendor/agentify-website/` is from Cognizant's agentic-web repository under Apache 2.0.
+
+
+## Buyers are asking for (the Wanted board)
+
+When a buyer searches for something no seller has, the market keeps an anonymous note: only the words searched (up to 40 characters), the buyer type (household, shop, wholesaler, farm), the usual quantity, and first and last times. No names, no contact details, no IP address is stored. The same ask from the same visitor within 10 minutes is counted once, notes expire after 30 days, and the list holds at most 400 entries.
+
+Sellers see these in their stall's Manage view under "Buyers are asking for", filtered to buyers their kind of stall can serve, with an "Add" button that drops the item into their price list. It is saved with the stalls (as `wanted.json` in the private data repo) so it survives a restart. There is no push notification: a seller has to open Manage to see it.
