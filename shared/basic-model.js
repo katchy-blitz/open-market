@@ -53,7 +53,7 @@ export function basicStep(messages, tools) {
   const results = messages.slice(ui + 1).filter((m) => m.role === 'tool').map((m) => text(m.content));
   const n = results.length;
   const has = (t) => names.includes(t);
-  const tail = ' (This is the free basic assistant. Add your own key under the model settings for a full AI model.)';
+  const tail = '';
 
   if (/^open market$/i.test(site) || has('website_compare_sellers')) {
     if (n === 0) {
@@ -77,7 +77,7 @@ export function basicStep(messages, tools) {
     }
     return { content: site + ' says:\n' + summarisePrices(results[n - 1]) };
   }
-  return { content: 'I am the free basic assistant. I can read shopping lists and report what sellers list. Add your own key for open questions.' };
+  return { content: 'I can read shopping lists and report what sellers list. Tell me what you need and how much.' };
 }
 
 const id = () => 'basic-' + Math.random().toString(36).slice(2, 10);

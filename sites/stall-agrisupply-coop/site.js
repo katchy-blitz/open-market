@@ -48,7 +48,7 @@ export class AssistantMount {
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : booted.engine.publisherFundedLLM ? "Assistant connected. It is free to use with no key. Add your own AI key in the settings below for a full AI model." : "Assistant connected to this page.";
+        : booted.engine.publisherFundedLLM ? "Assistant connected." : "Assistant connected to this page.";
       if (!needsKey) {
         AssistantMount.greet();
       }

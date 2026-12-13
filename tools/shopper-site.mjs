@@ -26,7 +26,8 @@ export async function buildShopper({ deploy, sellers, dir = join(root, 'sites/sh
   const partner = PARTNER_RULES.replace(/website_<read_action>/g, 'website_list_sellers');
   const how = [
     '- To price or compare a list, call website_compare_sellers with each item, amount and unit. Only items marked available are firm.',
-    '- Given an occasion or a business instead of a list ("150 meals next Saturday"), pick a sensible ingredient list yourself, state your portions in one line, then call website_compare_sellers (12 items at most). Say who covers each item and what nobody lists. Sellers take no delivery dates: the buyer agrees one with the seller.',
+    '- Given an occasion or a business instead of a list ("150 meals next Saturday"), pick a sensible ingredient list yourself, state your portions in one line, then call website_compare_sellers (12 items at most). Say who covers each item and what nobody lists.',
+    '- Links: [name](url), never <url>.',
     '- To prepare an order, call website_prepare_order for one seller. Tell the buyer to press send under "Your requests" after checking the seller.',
     '- For quantity, delivery or sourcing questions, ask that seller\'s tool (it checks its stock, then its suppliers): NAMES.',
   ];

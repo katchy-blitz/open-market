@@ -533,10 +533,6 @@ export class App {
     const tech = el('label', 'tick'); const tcb = el('input'); tcb.type = 'checkbox'; tcb.id = 's-tech'; tcb.checked = document.body.classList.contains('tech-view');
     tcb.addEventListener('change', () => App.setTech(tcb.checked)); tech.append(tcb, ' Show agent activity (model status, developer trace and the agents panel)');
     s.append(el('h3', '', 'Agent activity'), tech, el('p', 'hint', 'Shows which other agents the assistant can call, which model answered and the step-by-step trace. Turn it off for a simpler chat.'));
-    const ai = el('section'); ai.append(el('h3', '', 'AI assistant'), el('p', 'hint', 'The chat uses your own AI key, which stays in this browser. Add or change it in the chat\'s AI model settings.'));
-    const open = el('button', 'quiet', 'Open AI model settings'); open.type = 'button';
-    open.addEventListener('click', () => { App.closeDrawer(); const d = document.querySelector('#agent-app details.ns-settings'); if (d) d.open = true; document.querySelector('#assistant').scrollIntoView({ behavior: 'smooth' }); });
-    ai.append(open); body.append(ai);
   }
 
   // Stalls made before owner keys existed can be claimed once, from the device that should own them.

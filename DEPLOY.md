@@ -29,27 +29,31 @@ When the host already handles HTTPS for you (most do), the program listens on pl
 
 ## Easiest routes
 
-**A small VPS with Caddy (most reliable for wildcards).** Any 5 dollar server works. Point `your-domain` and `*.your-domain` at it, run Open Market with `PORT=8080`, and put Caddy in front with a wildcard certificate (this needs a DNS plugin for your DNS provider, see Caddy's "wildcard certificates" page). Caddyfile:
+**A small VPS with Caddy (most reliable for wildcards).** Any 5 dollar server works. Point `your-domain` and `*.your-domain` at it, run Open Market with `PORT=8080`, and put Caddy in front with a wildcard certificate (this needs a DNS plugin for your DNS provider, see Caddy's "wildcard certificates" page). Caddyfile (the `tls` line depends on your DNS provider; replace `cloudflare` and the token name with your provider's Caddy DNS module and credentials):
 
 ```
 your-domain, *.your-domain {
+    tls {
+        dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+    }
     reverse_proxy 127.0.0.1:8080
 }
 ```
 
 **Fly.io.** Use the included `Dockerfile`, create a volume mounted at `/data`, set the settings above, and add certificates for both `your-domain` and `*.your-domain` with `fly certs add`.
 
-**Render or similar.** Works if the plan lets you add a wildcard custom domain and attach a disk at `/data`. Check that before you pick the plan.
+**Render.** Supports wildcard custom domains and managed https, including on the free plan. Free web services have no persistent disk and sleep after 15 minutes without traffic, so on the free plan use the GitHub storage described below. A paid service can instead mount a disk at `/data`.
 
 ## Before you submit
 
 1. Open `https://your-domain/`. The market and all eight sample stalls should load.
-2. Open `https://your-domain/api/health`. It should say `"mode":"public"` and `"free_assistant":"basic"`.
+2. Open `https://your-domain/api/health`. Confirm `"mode":"public"`, the expected `version`, `"stall_storage":"on"` when GitHub storage is set, and `"free_assistant"`: `upstream` when a model is connected, `basic` when the built-in assistant is used.
 3. Open `https://green-valley-farm.your-domain/`. The seller page should load on its own address.
-4. In the market, type `2 kg salmon, 3 kg tomatoes` into the chat with no key set. You should get an answer.
+4. In the market, type `2 kg salmon, 3 kg tomatoes` into the chat with no key set. You should get an answer. Then ask an open question (for example, which stalls suit a restaurant that needs fish and vegetables) and confirm `assistant_use.model` rises in `/api/health`.
 5. Create a stall with Sell here, open it, then delete it from Manage.
-6. Run the official checker on the live address (from the folder that holds `vendor/`):
-   `node vendor/agentify-website/scripts/build_network.mjs --check <site folder>` for the files, and use the competition's own checker page on the public URL.
+6. Run both checks (from the folder that holds `vendor/`):
+   - Files: `node vendor/agentify-website/scripts/build_network.mjs --check <site folder>`.
+   - Live address: `node vendor/agentify-website/scripts/check_partner.mjs https://your-domain/open_market` (the network URL without `.network.json`). Repeat for a seller, for example `https://green-valley-farm.your-domain/green_valley_farm`.
 7. Open the site in a private window to confirm it works for someone who has never visited.
 
 ## Keeping stalls on a host with no disk (Render free plan)
@@ -67,7 +71,7 @@ Render's free plan forgets its files on every restart or redeploy. Open Market c
 
 4. Save. Render redeploys. Then open `/api/health`: it should show `"stall_storage":"on"`.
 
-The repository holds stall data and a one-way hash of each owner key, which is why it must be private. Stalls are saved a few seconds after each change.
+The repository holds stall data and a one-way hash of each owner key, which is why it must be private. Stalls are saved a few seconds after each change; a failed save is retried, and a conflicting update is refreshed and re-applied rather than overwritten. The repository is private but not encrypted, so sellers should not put passwords, keys or private documents in a stall.
 
 ## Free for judges to test
 
@@ -82,15 +86,19 @@ To give judges a real language model with no key, set these on the host, using a
 | `OPEN_MARKET_LLM_MODEL` | a tool-calling model your provider offers |
 | `OPEN_MARKET_LLM_PER_HOUR` | `40` (messages per visitor per hour) |
 
-The key stays on the server. If the allowance runs out, visitors see a message telling them to add their own key.
+The key stays on the server. If the allowance runs out or the model is busy, the built-in assistant answers instead, so the chat does not stop.
 
-## Honest limits
+## The live deployment
 
-This was tested end to end with a private test domain and a self-signed certificate on one machine, and with the official checker. It has not been tested on a real host from here, so do the checklist above once you deploy.
+Open Market runs on Render (Node 22, set with `NODE_VERSION=22`) at `https://openmarket.dpdns.org/`, with each seller on its own subdomain and valid https certificates. `/api/health` reports the running version, the connected assistant (`free_assistant: upstream` when a Groq model is set up) and `stall_storage: on`. Stalls created on the site are saved to a private repository and restored after a restart. The "Before you submit" checklist above is the full set of checks, including Cognizant's `check_partner.mjs`.
 
+## Why the repository shows localhost addresses
 
-The private data repo now also holds `wanted.json` (the anonymous Buyers-are-asking-for list) next to `stalls.json`. Nothing to set up: it uses the same two settings.
+The generated files committed to the repository (`sites/*/agent-manifest.json` and the network files) were built in local mode, so they contain `localhost` addresses. The live site does not serve those files. Every deploy runs `node tools/build.mjs` with `OPEN_MARKET_DOMAIN` and `OPEN_MARKET_SCHEME` set, which regenerates all nine networks with the public https addresses, and the server also rebuilds the market's network when it starts. To check, open `https://openmarket.dpdns.org/agent-manifest.json`: its addresses start with `https://openmarket.dpdns.org`.
 
+## Hosting notes
+
+The free hosting tier can be slow to wake after idle time; free web services sleep after 15 minutes without traffic, and the next visit can take about a minute. A free uptime monitor on `/api/health` greatly reduces cold starts; a paid plan removes them. Check the site shortly before judging begins.
 
 ## Node version on Render
 
@@ -98,7 +106,7 @@ Open Market needs **Node 22 or newer**. On Render:
 
 1. Open your service > **Environment** and add a variable `NODE_VERSION` with the value `22` (any 22.x works). Save; Render redeploys.
 2. To check it: open the service > **Logs** and look near the top of the latest deploy for a line like `Using Node.js version 22.x.x`. The first lines of a deploy also show the build command running.
-3. The repository also says `"engines": {"node": ">=22"}` in `package.json`, which Render reads when `NODE_VERSION` is not set. Setting the variable is the safer choice.
+3. `package.json` declares `"engines": {"node": ">=22"}`, which Render reads when `NODE_VERSION` is not set and which can resolve to a newer major version. Keep `NODE_VERSION=22` set so the version is fixed.
 
 
 ## Connect a free real model (Groq)
@@ -112,12 +120,12 @@ The chat answers open-ended questions when you give the server a model. Groq has
 | --- | --- |
 | `OPEN_MARKET_LLM_UPSTREAM` | `https://api.groq.com/openai/v1` |
 | `OPEN_MARKET_LLM_KEY` | your Groq key |
-| `OPEN_MARKET_LLM_MODEL` | `llama-3.3-70b-versatile` (or any tool-calling model listed in your Groq console) |
-| `OPEN_MARKET_LLM_FALLBACK_MODEL` | `llama-3.1-8b-instant` (a smaller model with its own free allowance, used when the first is busy) |
+| `OPEN_MARKET_LLM_MODEL` | `openai/gpt-oss-120b` (or any tool-calling model listed in your Groq console) |
+| `OPEN_MARKET_LLM_FALLBACK_MODEL` | `openai/gpt-oss-20b` (a smaller model with its own free allowance, used when the first is busy) |
 | `OPEN_MARKET_LLM_PER_HOUR` | `40` (messages per visitor per hour; beyond that the built-in assistant answers) |
 
 3. Save. Render redeploys. Open `/api/health`: `free_assistant` should say `upstream`, and `assistant_use` counts how often the model, the fallback model and the built-in assistant answered.
-4. If the free limits are reached, the chat does not fail: the second model, then the built-in assistant, answers. Model names change over time; if Groq says a name is unknown, pick a current tool-calling model from its console.
+4. If the free limits are reached, the chat does not fail: the second model, then the built-in assistant, answers. Groq retired `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` on 16 August 2026, so use current names from the Groq console. Free allowances can change.
 
 ## Marking a stall "Checked by Open Market" (optional)
 

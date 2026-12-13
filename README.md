@@ -69,9 +69,26 @@ Hosts like Render's free plan forget their files on restart. Set `OPEN_MARKET_ST
 - **LLM settings:** the official settings panel (own key, OpenAI-compatible providers, Otari). Default is the free router above.
 - **Optional extras:** NANDA-style agent facts (below). Otari is available as a provider in the settings but is not required by this project.
 
+## Connecting another agentic website
+
+An outside developer can join in three ways:
+- **Make a seller site with the toolkit** (`docs/TOOLKIT.md`), host it anywhere over https, and check it with the official `check_partner.mjs`. The result is a normal seller agent.
+- **Read the market.** The market shares two read-only tools (`list_sellers`, `compare_sellers`) through its action bridge, open to any website's agent, and lists every seller with its agent files and trust facts at `/api/directory`.
+- **Be listed in the market's network.** The market's agent only calls the origins in its `allowed_peers` list, by design, so a site is added by the owner (or made with Sell here), not by anyone pasting a URL. That is a deliberate security choice.
+
+## Live demo
+
+Open Market runs at **https://openmarket.dpdns.org/**, hosted on Render with Node 22 and one subdomain per seller. It passes Cognizant's official `check_partner.mjs`. The chat is answered by a Groq language model, with a second model and a built-in assistant as fallbacks. Stalls created through Sell here are saved to a private repository and survive restarts. The generated files committed to this repository were built in local mode; every deploy rebuilds them with the public domain (see `DEPLOY.md`).
+
 ## NANDA
 
 Every site publishes `/.well-known/agent-facts`, an unsigned, NANDA-style self-description of the agent (identity, endpoints, capabilities, skills). It is linked from each page. It does **not** register anything in the NANDA Index (the paper describes the format; there is no public sign-up to call), and it says so in the file. It changes nothing else in the project.
+
+## Buyers are asking for (the Wanted board)
+
+When a buyer searches for something no seller has, the market keeps an anonymous note: only the words searched (up to 40 characters), the buyer type (household, shop, wholesaler, farm), the usual quantity, and first and last times. No names, no contact details, no IP address is stored. The same ask from the same visitor within 10 minutes is counted once, notes expire after 30 days, and the list holds at most 400 entries.
+
+Sellers see these in their stall's Manage view under "Buyers are asking for", filtered to buyers their kind of stall can serve, with an "Add" button that drops the item into their price list. It is saved with the stalls (as `wanted.json` in the private data repo) so it survives a restart. There is no push notification: a seller has to open Manage to see it.
 
 ## Stale data never misleads
 
@@ -104,23 +121,16 @@ node tools/new-seller.mjs --name "Hill Farm" --kind farm --offers "tomatoes and 
 
 ## Using a real model with your own key
 
-Open the chat's **AI model settings**, pick a provider (for example Groq: address `https://api.groq.com/openai/v1`, a tool-calling model such as `llama-3.3-70b-versatile`), paste your key and save. Keys stay in your browser and are never put in files.
+Open the chat's **AI model settings**, pick a provider (for example Groq: address `https://api.groq.com/openai/v1`, a tool-calling model such as `openai/gpt-oss-120b`), paste your key and save. Keys stay in your browser and are never put in files.
 
-## Honest limits
+## Scope and design choices
 
-- Without a configured model the free assistant is rules-based: it handles shopping lists and questions that name a seller. Open-ended conversation needs a real model (the owner's key or the visitor's own).
-- Stall addresses are asked for, not verified. Trust facts are facts a buyer can weigh, not a guarantee.
-- Photos are stored with the stall in the private data repository, so each stall is limited to 24 photos.
-- Stalls and accounts created through the site are stored by the server (stalls) or in the browser (profiles, history). There are no passwords.
-- Tested on one machine with a private domain; not yet on a real public host.
+- **No payments.** Open Market prepares a request; the buyer and seller settle it directly. Buyers are reminded to check a seller before paying.
+- **Trust facts, not a score.** Each stall shows its age, update history, address, contact, photos and anonymous buyer reports. Open Market does not claim to verify identities; the site owner can mark a stall "Checked by Open Market" by hand.
+- **Privacy.** There are no passwords. Profiles and history stay in the buyer's browser; stalls are stored by the server. The Wanted board keeps only anonymous search words.
+- **Up to 24 product photos per stall**, shrunk in the browser and stored with the stall.
+- **A closed set of peers.** The market's agent calls only the origins in its `allowed_peers` list, each after the visitor's consent.
 
 ## Licence
 
 MIT for Open Market (see `LICENSE`). `vendor/agentify-website/` is from Cognizant's agentic-web repository under Apache 2.0.
-
-
-## Buyers are asking for (the Wanted board)
-
-When a buyer searches for something no seller has, the market keeps an anonymous note: only the words searched (up to 40 characters), the buyer type (household, shop, wholesaler, farm), the usual quantity, and first and last times. No names, no contact details, no IP address is stored. The same ask from the same visitor within 10 minutes is counted once, notes expire after 30 days, and the list holds at most 400 entries.
-
-Sellers see these in their stall's Manage view under "Buyers are asking for", filtered to buyers their kind of stall can serve, with an "Add" button that drops the item into their price list. It is saved with the stalls (as `wanted.json` in the private data repo) so it survives a restart. There is no push notification: a seller has to open Manage to see it.
