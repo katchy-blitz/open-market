@@ -261,6 +261,24 @@ const shopperExtra = async (req, res, p) => {
     }).catch((err) => ({ code: 500, body: { ok: false, reason: err.message } }));
     const r = await creating; if (r.code < 300) queueSave(LIVE); json(res, r.code, r.body); return true;
   }
+  if (p === '/api/admin/delete' && req.method === 'POST') {
+    const ADMIN = process.env.OPEN_MARKET_ADMIN_KEY || '';
+    if (!ADMIN) { json(res, 404, { ok: false }); return true; }
+    const got = Buffer.from(hashKey(req.headers['x-admin-key'] || '')), want = Buffer.from(hashKey(ADMIN));
+    if (!(got.length === want.length && timingSafeEqual(got, want))) { json(res, 403, { ok: false, reason: 'Wrong admin key.' }); return true; }
+    let raw = ''; for await (const c of req) { raw += c; if (raw.length > 2000) { json(res, 413, { ok: false }); return true; } }
+    let b = null; try { b = JSON.parse(raw); } catch { json(res, 400, { ok: false }); return true; }
+    creating = creating.then(async () => {
+      const reg = await readReg(); const e = reg.find((r) => r.id === b.id && !r.sample);
+      if (!e) return { code: 404, body: { ok: false, reason: 'No such stall.' } };
+      await writeFile(REG, JSON.stringify(reg.filter((r) => r.id !== e.id), null, 2));
+      await unmount(e.id);
+      await rm(join(LIVE, e.id), { recursive: true, force: true }); await rm(join(LIVE, e.id + '.data.json'), { force: true }); trustCache.delete(e.id); await dropReports(e.id);
+      console.log('Deleted stall ' + e.name + ' (admin)');
+      return { code: 200, body: { ok: true, id: e.id } };
+    }).catch((err) => ({ code: 500, body: { ok: false, reason: err.message } }));
+    const r = await creating; if (r.code < 300) { queueSave(LIVE); scheduleShopper(); } json(res, r.code, r.body); return true;
+  }
   if (p === '/api/claimable' && req.method === 'GET') { json(res, 200, { ok: true, stalls: (await readReg()).filter((r) => !r.key_hash).map((r) => ({ id: r.id, name: r.name })) }); return true; }
   const cl = p.match(/^\/api\/stalls\/([a-z0-9-]+)\/claim$/);
   if (cl && req.method === 'POST') {

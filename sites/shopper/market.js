@@ -525,7 +525,7 @@ export class App {
       const ap = el('section'); const sel = el('select'); sel.id = 's-theme'; sel.setAttribute('aria-label', 'Appearance');
       for (const [k, v] of Object.entries(window.OpenMarketTheme.MODES)) { const o = el('option', '', v); o.value = k; sel.append(o); }
       sel.value = window.OpenMarketTheme.get(); sel.addEventListener('change', () => window.OpenMarketTheme.set(sel.value));
-      ap.append(el('h3', '', 'Appearance'), sel); body.append(ap);
+      ap.append(el('h3', '', 'Appearance'), sel); body.prepend(ap);
     }
     const q = (id) => s.querySelector(id);
     q('#s-cur').value = prefs.currency; q('#s-chan').value = prefs.channel;

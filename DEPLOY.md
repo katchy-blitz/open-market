@@ -136,3 +136,13 @@ Invoke-RestMethod -Method Post -Uri https://openmarket.dpdns.org/api/admin/verif
 ```
 
 Use `"verified":false` in the body to remove the mark. Without the variable, the endpoint does not exist.
+
+## Removing a stall whose owner key was lost (optional)
+
+With `OPEN_MARKET_ADMIN_KEY` set (see above), the site owner can remove any stall made with Sell here. The stall's id is the first part of its address (for `blitz-farms.your-domain` it is `blitz-farms`). From PowerShell:
+
+```
+Invoke-RestMethod -Method Post -Uri https://openmarket.dpdns.org/api/admin/delete -Headers @{ "X-Admin-Key" = "YOUR-ADMIN-KEY" } -ContentType "application/json" -Body '{"id":"blitz-farms"}'
+```
+
+The sample stalls cannot be removed this way. Without the variable, the endpoint does not exist.
