@@ -20,11 +20,13 @@ h2 { font-size: 1.25rem; }
 .rail :focus-visible, .drawer :focus-visible { outline-color: var(--yolk); }
 
 /* drawer */
-.drawer { position: fixed; top: 0; bottom: 0; left: 76px; width: min(400px, 100vw - 76px); background: var(--card); border-right: 3px solid var(--ink); z-index: 25; display: flex; flex-direction: column; box-shadow: 10px 0 30px rgba(23, 38, 30, .25); }
+.drawer { position: fixed; top: 0; bottom: 0; left: 76px; right: 0; width: auto; background: var(--card); z-index: 25; display: flex; flex-direction: column; }
 .drawer[hidden] { display: none; }
-.drawer-head { display: flex; justify-content: space-between; align-items: center; padding: .8em 1em; border-bottom: 2px solid var(--line); }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; padding: .8em 1.5em; border-bottom: 2px solid var(--line); background: var(--card); }
 .drawer-head h2 { margin: 0; }
-.drawer-body { overflow: auto; padding: 1em; display: grid; gap: .9em; align-content: start; }
+.drawer-body { overflow: visible; padding: 1.5em; display: grid; gap: .9em; align-content: start; width: min(860px, 100%); box-sizing: border-box; margin-inline: auto; }
+.drawer { overflow-y: auto; }
+.drawer-head h2 { font-size: 1.5rem; }
 .icon-btn { background: transparent; color: var(--ink); border: 2px solid var(--line); min-height: 40px; width: 40px; padding: 0; font-size: 1.4rem; line-height: 1; }
 .drawer section { border-top: 1px solid var(--line); padding-top: .8em; }
 .drawer section:first-child { border: 0; padding: 0; }
@@ -102,7 +104,7 @@ h2 { font-size: 1.25rem; }
   .rail { inset: auto 0 0 0; width: auto; height: 64px; flex-direction: row; justify-content: space-around; padding: 4px; gap: 0; }
   .rail .logo, .rail .spacer { display: none; }
   .rail button { width: 48px; min-height: 52px; font-size: .6rem; }
-  .drawer { left: 0; width: 100vw; bottom: 64px; border-right: 0; }
+  .drawer { left: 0; right: 0; width: auto; bottom: 64px; }
   .chain { grid-template-columns: 1fr; }
   .composer { flex-direction: column; }
   .panel { box-shadow: 4px 4px 0 var(--primary); }
@@ -114,7 +116,7 @@ body.rail-open .rail { width: 200px; align-items: stretch; padding: 14px 10px; }
 body.rail-open .rail .logo { text-align: left; padding-left: 10px; }
 body.rail-open .rail button { width: auto; min-height: 44px; grid-auto-flow: column; justify-content: start; align-items: center; gap: 12px; padding: 8px 12px; font-size: .92rem; }
 body.rail-open .rail .badge-n { position: static; margin-left: auto; }
-body.rail-open .drawer { left: 200px; width: min(400px, 100vw - 200px); }
+body.rail-open .drawer { left: 200px; width: auto; }
 .rail .rail-toggle { margin-bottom: 6px; border: 1px solid #36503f; }
 .rail:not(:hover) .rail-toggle span { }
 body:not(.rail-open) .rail .rail-toggle span { display: none; }
@@ -152,7 +154,7 @@ body:not(.rail-open) .rail .rail-toggle { min-height: 40px; }
   body.rail-open .rail { width: auto; align-items: center; padding: 4px; }
   body.rail-open .rail button { grid-auto-flow: row; justify-items: center; justify-content: center; min-height: 52px; padding: 4px 0; font-size: .6rem; gap: 2px; width: 48px; }
   body.rail-open .rail .badge-n { position: absolute; margin: 0; }
-  body.rail-open .drawer { left: 0; width: 100vw; }
+  body.rail-open .drawer { left: 0; width: auto; }
   .chain { grid-template-columns: 1fr; }
 }
 

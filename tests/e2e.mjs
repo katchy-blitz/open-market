@@ -280,11 +280,12 @@ await step('compare shows every seller side by side for each item, with the best
   assert.ok((await page.locator('#results table.cmp').count()) >= 2); assert.ok((await page.locator('#results table.cmp tr.best').count()) >= 2);
   await page.screenshot({ path: shots + '12-compare.png', fullPage: true });
 });
-await step('the market is dimmed while another panel is open, and clicking it returns', async () => {
+await step('a panel opens as a full page, and the close button returns to the market', async () => {
   await openRail('about');
-  await page.waitForFunction(() => document.body.classList.contains('has-drawer') && getComputedStyle(document.querySelector('#scrim')).opacity === '1', null, { timeout: 3000 });
+  await page.waitForFunction(() => document.body.classList.contains('has-drawer'), null, { timeout: 3000 });
+  assert.ok(await page.evaluate(() => document.querySelector('#drawer').getBoundingClientRect().width > window.innerWidth * 0.7));
   assert.equal(await page.getAttribute('#rail [data-section=market]', 'aria-pressed'), 'false');
-  await page.mouse.click(700, 400);
+  await page.click('#drawer-close');
   assert.ok(await page.evaluate(() => document.querySelector('#drawer').hidden));
 });
 await step('agent activity is shown by default and can be switched off', async () => {
