@@ -489,7 +489,7 @@ export class App {
 
   static drawAccount(body) {
     const store = App.profiles(); const me = App.activeProfile();
-    body.append(el('p', 'hint', 'Profiles live on this device only. There are no passwords because nothing is sent to a server. They save you picking your buyer type each visit.'));
+    body.append(el('p', 'hint', 'Profiles are saved on this device, so you do not have to pick your buyer type each visit. No password is needed.'));
     if (me) {
       const s = el('section'); s.append(el('h3', '', 'Signed in as ' + me.name), el('p', '', 'You usually buy as: ' + BUYER_LABEL[me.buyer].toLowerCase() + '.'));
       const out = el('button', 'quiet', 'Log out'); out.type = 'button';
@@ -521,6 +521,12 @@ export class App {
     const prefs = loadPrefs(); const s = el('section');
     s.innerHTML = '<h3>Money</h3><label>Show prices in <select id="s-cur">' + CURRENCIES.map((c) => '<option>' + c + '</option>').join('') + '</select></label><p class="hint" id="rate-hint" role="status">Exchange rates are looked up for you and refreshed daily.</p><h3>Order requests</h3><label>Send requests by <select id="s-chan">' + Object.entries(CHANNELS).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select></label><p class="hint">Nothing is sent from here. The app prepares the message and you send it.</p><div class="row"><button id="s-save" type="button">Save settings</button></div><p class="hint" id="s-note" role="status"></p>';
     body.append(s);
+    if (window.OpenMarketTheme) {
+      const ap = el('section'); const sel = el('select'); sel.id = 's-theme'; sel.setAttribute('aria-label', 'Appearance');
+      for (const [k, v] of Object.entries(window.OpenMarketTheme.MODES)) { const o = el('option', '', v); o.value = k; sel.append(o); }
+      sel.value = window.OpenMarketTheme.get(); sel.addEventListener('change', () => window.OpenMarketTheme.set(sel.value));
+      ap.append(el('h3', '', 'Appearance'), sel); body.append(ap);
+    }
     const q = (id) => s.querySelector(id);
     q('#s-cur').value = prefs.currency; q('#s-chan').value = prefs.channel;
     const note = (r) => { q('#rate-hint').textContent = r ? 'Exchange rates from ' + r.source + ', updated ' + (r.updated ? r.updated.slice(0, 16) : 'today') + '. Prices in other currencies are converted for you.' : 'Could not get today\'s exchange rates, so prices stay in the seller\'s currency for now.'; };

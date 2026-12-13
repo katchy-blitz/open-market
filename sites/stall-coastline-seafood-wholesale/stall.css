@@ -1,7 +1,7 @@
 /* Seller page layout, on top of theme.css and the official assistant.css. */
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; padding: 1.2em 0 .4em; }
 .tabs { display: flex; gap: .4em; flex-wrap: wrap; margin: .6em 0 1em; }
-.tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .panel { background: var(--card); border: 2px solid var(--ink); border-radius: var(--radius); padding: 1em; margin-bottom: 1.5em; }
 .fresh { display: inline-block; font-weight: 700; border-radius: 6px; padding: .15em .6em; background: var(--paper); }
 .fresh.ok { background: var(--good-bg); color: var(--primary); }
@@ -26,11 +26,22 @@ td.price { font-weight: 800; white-space: nowrap; }
   .urow { grid-template-columns: 1fr 1fr; }
 }
 /* The official assistant's colors, matched to the market palette. */
-#agent-app { --ns-font: var(--font); --ns-fg: var(--ink); --ns-border: var(--line); --ns-muted: var(--muted); --ns-msgbg: #eef2ef; --ns-bg: #fff; --ns-panelbg: #fff; --ns-primary: var(--primary); --ns-accent: var(--primary); }
+#agent-app { --ns-font: var(--font); --ns-fg: var(--ink); --ns-border: var(--line); --ns-muted: var(--muted); --ns-msgbg: var(--msgbg); --ns-bg: var(--surface); --ns-panelbg: var(--surface); --ns-primary: var(--primary); --ns-accent: var(--primary); }
 .btnlink { display: inline-block; background: var(--primary, #1c6b3c); color: #fff; padding: .55em 1em; border-radius: 10px; font-weight: 700; text-decoration: none; }
 
-.items .thumb{display:inline-flex;padding:0;margin:0 .5rem 0 0;border:1px solid #d9d2c3;border-radius:8px;background:#fff;cursor:zoom-in;vertical-align:middle;overflow:hidden;min-width:44px;min-height:44px}
+.items .thumb{display:inline-flex;padding:0;margin:0 .5rem 0 0;border:1px solid #d9d2c3;border-radius:8px;background: var(--surface);cursor:zoom-in;vertical-align:middle;overflow:hidden;min-width:44px;min-height:44px}
 .items .thumb img{display:block;width:44px;height:44px;object-fit:cover}
 .photo-dialog{max-width:min(92vw,640px);border:0;border-radius:12px;padding:1rem;text-align:center}
 .photo-dialog::backdrop{background:rgba(0,0,0,.6)}
 .photo-dialog img{max-width:100%;max-height:70vh;border-radius:8px}
+
+.assistant-head { display: flex; justify-content: space-between; align-items: center; gap: .6em; flex-wrap: wrap; }
+.assistant-head h2 { margin: 0; }
+#assistant-status { font-size: .82rem; }
+
+/* Dark appearance: the runtime paints some panels white, so repaint them. */
+:root[data-theme="dark"] .ns-anode, :root[data-theme="dark"] .ns-widget, :root[data-theme="dark"] .ns-tbox,
+:root[data-theme="dark"] .ns-row pre, :root[data-theme="dark"] .ns-modal-card, :root[data-theme="dark"] .ns-w-choice:hover:not(:disabled) { background: var(--surface); color: var(--ink); }
+:root[data-theme="dark"] .ns-consent { background: var(--note-bg); color: var(--ink); }
+:root[data-theme="dark"] #agent-app { color: var(--ink); }
+:root[data-theme="dark"] #agent-app { --ns-bg: var(--surface); --ns-panelbg: var(--surface); --ns-fg: var(--ink); --ns-border: var(--line); --ns-muted: var(--muted); --ns-msgbg: var(--msgbg); }

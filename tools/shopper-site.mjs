@@ -70,7 +70,7 @@ export async function buildShopper({ deploy, sellers, dir = join(root, 'sites/sh
   put(join(dir, 'agent-manifest.json'), JSON.stringify(manifest, null, 2));
   put(join(dir, 'links.json'), JSON.stringify({ version: 1, networks: { open_market: {} } }, null, 2));
   put(join(dir, '.well-known/agent-facts'), JSON.stringify(makeAgentFacts({ slug: 'market', name: 'Open Market', description: net.metadata.description, base: shopperUrl(deploy), network: 'open_market', skills: MARKET_SKILLS, kind: 'market' }), null, 2));
-  for (const f of ['freshness.js', 'prefs.js', 'market-core.js', 'wants.js', 'theme.css', 'stall-kit.js', 'agent-facts.js', 'rules.generated.js']) copy(join(shared, f), join(dir, f));
+  for (const f of ['freshness.js', 'prefs.js', 'market-core.js', 'wants.js', 'theme.css', 'theme-mode.js', 'stall-kit.js', 'agent-facts.js', 'rules.generated.js']) copy(join(shared, f), join(dir, f));
   copy(join(shared, 'market-bridge-actions.js'), join(dir, 'bridge/bridge-actions.js'));
   addKit(dir);
   return { result: buildNetwork(dir, 'open_market'), peers: peers.length, listed: listed.length, size: expanded(net.tools[0].instructions) };

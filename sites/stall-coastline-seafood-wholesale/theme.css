@@ -17,6 +17,11 @@
   --bad: #a3231d;
   --bad-bg: #fde5e3;
   --good-bg: #dff1e5;
+  --surface: #ffffff;
+  --msgbg: #eef2ef;
+  --on-ink: #ffffff;
+  --link: var(--primary);
+  --note-bg: #fff4e6;
   --radius: 10px;
   --font: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
@@ -28,7 +33,7 @@ h1 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); }
 h2 { font-size: 1.2rem; }
 h3 { font-size: 1.05rem; }
 p { margin: 0 0 .8em; max-width: 68ch; }
-a { color: var(--primary); }
+a { color: var(--link); }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; }
 .awning { height: 16px; background: repeating-linear-gradient(90deg, var(--awning, var(--primary)) 0 16px, #fff 16px 32px); border-bottom: 2px solid var(--ink); }
@@ -40,7 +45,7 @@ button.quiet { background: transparent; color: var(--ink); border-color: var(--l
 button.quiet:hover { border-color: var(--ink); filter: none; }
 button.go { background: var(--primary); }
 button[disabled] { opacity: .5; cursor: not-allowed; }
-input, select, textarea { border: 2px solid var(--line); border-radius: 8px; padding: .5em .7em; background: #fff; width: 100%; min-height: 44px; }
+input, select, textarea { border: 2px solid var(--line); border-radius: 8px; padding: .5em .7em; background: var(--surface); width: 100%; min-height: 44px; }
 textarea { min-height: 7em; }
 label { display: block; font-weight: 600; margin: .7em 0; }
 label > input, label > select, label > textarea { margin-top: .25em; font-weight: 400; }
@@ -59,3 +64,27 @@ dialog .row { display: flex; gap: .5em; flex-wrap: wrap; margin-top: 1em; }
 .sr { position: absolute; left: -9999px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 [hidden] { display: none !important; }
+
+/* Dark appearance: chosen in Settings, or follows the device. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0e1612;
+  --card: #16221b;
+  --surface: #16221b;
+  --msgbg: #1f2f26;
+  --ink: #e7f0ea;
+  --on-ink: #0e1612;
+  --muted: #a3b5a9;
+  --line: #34493c;
+  --primary: #23804a;
+  --primary-ink: #ffffff;
+  --link: #74d39d;
+  --tomato: #e0594b;
+  --sea: #6db3ee;
+  --warn: #f2c66d;
+  --warn-bg: #3a2e12;
+  --bad: #ff9b93;
+  --bad-bg: #3d1a18;
+  --good-bg: #173324;
+  --note-bg: #3a2e12;
+}

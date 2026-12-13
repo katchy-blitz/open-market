@@ -56,14 +56,16 @@ export class AssistantMount {
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : booted.engine.publisherFundedLLM ? "Assistant connected." : "Assistant connected to this page.";
+        : "Assistant connected";
+      status.className = "badge " + (needsKey ? "warn" : "ok");
       if (!needsKey) {
         AssistantMount.greet();
       }
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = "Assistant unavailable";
+      status.className = "badge bad";
       console.error("Assistant startup failed", error);
       return null;
     }

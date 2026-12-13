@@ -6,6 +6,7 @@
 <title>Open Market seller</title>
 <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
 <link rel="stylesheet" href="theme.css">
+<script src="theme-mode.js"></script>
 <link rel="stylesheet" href="assistant.css">
 <link rel="stylesheet" href="stall.css">
 <link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
@@ -28,10 +29,8 @@
   <section id="tab-list" class="panel" aria-label="Price list"></section>
 
   <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-    <h2 id="assistant-heading">Ask this seller</h2>
+    <div class="assistant-head"><h2 id="assistant-heading">Ask this seller</h2><span id="assistant-status" class="badge warn" role="status">Connecting…</span></div>
     <p id="assistant-intro">Ask what is in stock, what it costs and how fresh that information is.</p>
-    <p class="assistant-note">Nothing here can place an order.</p>
-    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the price list above.</p>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
       <div class="assistant-panels">

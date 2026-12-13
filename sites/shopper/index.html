@@ -7,6 +7,7 @@
 <meta name="description" content="A market where farms, fisheries, wholesalers and retailers are each their own website, and the supply chain stays intact. Ask once; agents compare sellers, check how fresh every price is, and prepare your order.">
 <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
 <link rel="stylesheet" href="theme.css">
+<script src="theme-mode.js"></script>
 <link rel="stylesheet" href="assistant.css">
 <link rel="stylesheet" href="style.css">
 <link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
@@ -58,10 +59,9 @@
   </section>
 
   <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-    <h2 id="assistant-heading">Ask the assistant</h2>
+    <div class="assistant-head"><h2 id="assistant-heading">Ask the assistant</h2><span id="assistant-status" class="badge warn" role="status">Connecting…</span></div>
     <p>Say what you need in your own words. The assistant compares sellers for you, prepares order requests, and can ask a seller's own assistant a question, after you agree on a card.</p>
     <p class="assistant-note">You confirm anything that cannot be undone before it happens.</p>
-    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the shopping list above.</p>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
       <div class="assistant-panels">

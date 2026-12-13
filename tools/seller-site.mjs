@@ -40,7 +40,7 @@ export async function writeSellerSite({ dir, spec, items: rawItems, now, demo_no
   for (const f of ['index.html', 'script.js', 'site.js', 'site-actions.js', 'stall.css']) copy(join(shared, 'stall-template', f), join(dir, f));
   copy(join(shared, 'stall-template/logo-mark.svg'), join(dir, 'logo-mark.svg'));
   copy(join(shared, 'stall-template/bridge/bridge-actions.js'), join(dir, 'bridge/bridge-actions.js'));
-  for (const f of ['freshness.js', 'prefs.js', 'price-list.js', 'display-settings.js', 'theme.css']) copy(join(shared, f), join(dir, f));
+  for (const f of ['freshness.js', 'prefs.js', 'price-list.js', 'display-settings.js', 'theme.css', 'theme-mode.js']) copy(join(shared, f), join(dir, f));
   addKit(dir);
   return buildNetwork(dir, underscored(spec.slug) + '_stall');
 }
